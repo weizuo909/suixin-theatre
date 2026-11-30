@@ -60,3 +60,7 @@ Windows 使用 `.\gradlew.bat`。完整环境、APK 路径和模块说明见 [�
 如果随心剧场对你有用，欢迎在 GitHub 点 **Star**。如果你用的是电视盒子，反馈机型和遥控器表现也能帮助完善兼容性。
 
 项目源码和原创演示素材采用 [MIT 许可证](LICENSE)。随附字体和第三方依赖许可见 [第三方声明](THIRD_PARTY_NOTICES.md)。
+
+## 社区友链
+
+[LINUX DO](https://linux.do/)
