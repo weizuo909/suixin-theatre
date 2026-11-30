@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="30" height="30" viewBox="0 0 30 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="My / manage favorites icon">
+<path id="Vector" d="M5 9C6.10457 9 7 8.10457 7 7C7 5.89543 6.10457 5 5 5C3.89543 5 3 5.89543 3 7C3 8.10457 3.89543 9 5 9Z" fill="#DDEAFF"/>
+<path id="Vector_2" d="M5 17C6.10457 17 7 16.1046 7 15C7 13.8954 6.10457 13 5 13C3.89543 13 3 13.8954 3 15C3 16.1046 3.89543 17 5 17Z" fill="#DDEAFF"/>
+<path id="Vector_3" d="M5 25C6.10457 25 7 24.1046 7 23C7 21.8954 6.10457 21 5 21C3.89543 21 3 21.8954 3 23C3 24.1046 3.89543 25 5 25Z" fill="#DDEAFF"/>
+<g id="Vector_4">
+<path d="M11 7H27ZM11 15H27ZM11 23H27Z" fill="black"/>
+<path d="M11 7H27M11 15H27M11 23H27" stroke="#DDEAFF" stroke-width="2"/>
+</g>
+</g>
+</svg>

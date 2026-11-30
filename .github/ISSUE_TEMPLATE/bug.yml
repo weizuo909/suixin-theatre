@@ -1,0 +1,24 @@
+name: 问题反馈 / Bug report
+description: 反馈页面、播放或遥控器操作问题
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: 设备、系统及应用版本
+      placeholder: 例如 Android TV 12，设备型号，随心剧场 1.8.16
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 请注明用触控还是遥控器，尽量使用内置演示内容复现。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 预期结果与实际结果
+      description: 可附上已遮盖个人资料的截图或日志。
+    validations:
+      required: true

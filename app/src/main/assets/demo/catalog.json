@@ -1,0 +1,312 @@
+[
+  {
+    "source_item_id": "mist",
+    "content_kind": "SHORT",
+    "series_name": "雾里来信",
+    "series_cover": "file:///android_asset/demo/mist.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "一封寄错地址的信，在薄雾中找到了真正的收信人。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "剧情"
+    ],
+    "updated_at": 1795990000000,
+    "orientation": "portrait",
+    "vid_list": [
+      "asset:///demo/portrait.mp4",
+      "asset:///demo/portrait.mp4"
+    ],
+    "episode_cnt": 2,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "harbor",
+    "content_kind": "SHORT",
+    "series_name": "港口的回声",
+    "series_cover": "file:///android_asset/demo/harbor.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "旧码头的广播每天响起，却没人知道是谁在说话。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "悬疑"
+    ],
+    "updated_at": 1795989999999,
+    "orientation": "portrait",
+    "vid_list": [
+      "asset:///demo/portrait.mp4",
+      "asset:///demo/portrait.mp4"
+    ],
+    "episode_cnt": 2,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "sun",
+    "content_kind": "SHORT",
+    "series_name": "等风停一会儿",
+    "series_cover": "file:///android_asset/demo/sun.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "两位旅人在海边借了一把伞，决定等风小一点再出发。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "爱情"
+    ],
+    "updated_at": 1795989999998,
+    "orientation": "landscape",
+    "vid_list": [
+      "asset:///demo/mountains.mp4",
+      "asset:///demo/dusk.mp4"
+    ],
+    "episode_cnt": 2,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "blue",
+    "content_kind": "SHORT",
+    "series_name": "蓝色车票",
+    "series_cover": "file:///android_asset/demo/blue.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "一张没有终点的旧车票，让末班车司机想起一段旅程。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "都市"
+    ],
+    "updated_at": 1795989999997,
+    "orientation": "portrait",
+    "vid_list": [
+      "asset:///demo/portrait.mp4",
+      "asset:///demo/portrait.mp4"
+    ],
+    "episode_cnt": 2,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "hill",
+    "content_kind": "SHORT",
+    "series_name": "山间慢递",
+    "series_cover": "file:///android_asset/demo/hill.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "年轻的邮差沿着山道，把春天的第一封信送到村里。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "剧情"
+    ],
+    "updated_at": 1795989999996,
+    "orientation": "portrait",
+    "vid_list": [
+      "asset:///demo/portrait.mp4",
+      "asset:///demo/portrait.mp4"
+    ],
+    "episode_cnt": 2,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "rain",
+    "content_kind": "SHORT",
+    "series_name": "雨后电影院",
+    "series_cover": "file:///android_asset/demo/rain.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "停业的小影院重新亮灯，观众却带着各自的椅子来了。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "喜剧"
+    ],
+    "updated_at": 1795989999995,
+    "orientation": "landscape",
+    "vid_list": [
+      "asset:///demo/mountains.mp4",
+      "asset:///demo/dusk.mp4"
+    ],
+    "episode_cnt": 2,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "paper",
+    "content_kind": "SHORT",
+    "series_name": "纸灯笼",
+    "series_cover": "file:///android_asset/demo/paper.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "灯会前夜，一位手艺人把未说完的心事藏进了灯影。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "古装"
+    ],
+    "updated_at": 1795989999994,
+    "orientation": "portrait",
+    "vid_list": [
+      "asset:///demo/portrait.mp4",
+      "asset:///demo/portrait.mp4"
+    ],
+    "episode_cnt": 2,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "route",
+    "content_kind": "SERIES",
+    "series_name": "去海边的那条路",
+    "series_cover": "file:///android_asset/demo/route.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "从山城到海边，一群陌生人逐渐熟悉彼此的故事。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "剧情"
+    ],
+    "updated_at": 1795989999993,
+    "orientation": "landscape",
+    "vid_list": [
+      "asset:///demo/mountains.mp4",
+      "asset:///demo/dusk.mp4"
+    ],
+    "episode_cnt": 2,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "island",
+    "content_kind": "SERIES",
+    "series_name": "小岛气象站",
+    "series_cover": "file:///android_asset/demo/island.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "实习观测员接到一份比天气预报更早抵达的海雾记录。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "悬疑"
+    ],
+    "updated_at": 1795989999992,
+    "orientation": "landscape",
+    "vid_list": [
+      "asset:///demo/mountains.mp4",
+      "asset:///demo/dusk.mp4"
+    ],
+    "episode_cnt": 2,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "first",
+    "content_kind": "SERIES",
+    "series_name": "第一盏灯",
+    "series_cover": "file:///android_asset/demo/first.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "每天最早开门的老铺子，见证了街坊们一次次告别和归来。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "家庭"
+    ],
+    "updated_at": 1795989999991,
+    "orientation": "landscape",
+    "vid_list": [
+      "asset:///demo/mountains.mp4",
+      "asset:///demo/dusk.mp4"
+    ],
+    "episode_cnt": 2,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "field",
+    "content_kind": "MOVIE",
+    "series_name": "原野的蓝调",
+    "series_cover": "file:///android_asset/demo/field.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "一段寻找废弃铁路的旅程，也是一段关于重新出发的练习。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "剧情"
+    ],
+    "updated_at": 1795989999990,
+    "orientation": "landscape",
+    "vid_list": [
+      "asset:///demo/mountains.mp4"
+    ],
+    "episode_cnt": 1,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "star",
+    "content_kind": "MOVIE",
+    "series_name": "繁星归港",
+    "series_cover": "file:///android_asset/demo/star.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "一位星图绘制员发现，自己记忆中的港口从未离开。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "科幻"
+    ],
+    "updated_at": 1795989999989,
+    "orientation": "landscape",
+    "vid_list": [
+      "asset:///demo/mountains.mp4"
+    ],
+    "episode_cnt": 1,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "river",
+    "content_kind": "MOVIE",
+    "series_name": "河面有信",
+    "series_cover": "file:///android_asset/demo/river.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "沿河而行，从晨光到薄暮，观察一座小镇如何醒来。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "纪录"
+    ],
+    "updated_at": 1795989999988,
+    "orientation": "landscape",
+    "vid_list": [
+      "asset:///demo/mountains.mp4"
+    ],
+    "episode_cnt": 1,
+    "episode_summary": "原创演示短片"
+  },
+  {
+    "source_item_id": "brief",
+    "content_kind": "NEWS",
+    "series_name": "山间简报",
+    "series_cover": "file:///android_asset/demo/brief.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "原创演示节目，用于体验目录日期筛选和节目回看。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "今日要闻"
+    ],
+    "updated_at": 1795989999987,
+    "orientation": "landscape",
+    "vid_list": [
+      "asset:///demo/mountains.mp4"
+    ],
+    "episode_cnt": 1,
+    "episode_summary": "原创演示节目"
+  },
+  {
+    "source_item_id": "sky",
+    "content_kind": "NEWS",
+    "series_name": "云层观测",
+    "series_cover": "file:///android_asset/demo/sky.jpg",
+    "series_backdrop": "file:///android_asset/demo/backdrop.jpg",
+    "series_intro": "原创演示节目，用于体验资讯目录。",
+    "series_area": "中国大陆",
+    "series_year": "2026",
+    "series_genres": [
+      "深度报道"
+    ],
+    "updated_at": 1795989999986,
+    "orientation": "landscape",
+    "vid_list": [
+      "asset:///demo/mountains.mp4"
+    ],
+    "episode_cnt": 1,
+    "episode_summary": "原创演示节目"
+  }
+]

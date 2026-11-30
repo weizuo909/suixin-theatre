@@ -1,0 +1,5 @@
+#EXTM3U
+#EXTINF:-1 group-title="风景",海岸放映
+asset:///demo/dusk.mp4
+#EXTINF:-1 group-title="简报",山间简报
+asset:///demo/mountains.mp4

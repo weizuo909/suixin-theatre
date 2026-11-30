@@ -1,0 +1,11 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="31" height="31" viewBox="0 0 31 31" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="News / channel list icon">
+<path id="Vector" d="M5 9C6.10457 9 7 8.10457 7 7C7 5.89543 6.10457 5 5 5C3.89543 5 3 5.89543 3 7C3 8.10457 3.89543 9 5 9Z" fill="#E9F2FF"/>
+<path id="Vector_2" d="M5 17.5C6.10457 17.5 7 16.6046 7 15.5C7 14.3954 6.10457 13.5 5 13.5C3.89543 13.5 3 14.3954 3 15.5C3 16.6046 3.89543 17.5 5 17.5Z" fill="#E9F2FF"/>
+<path id="Vector_3" d="M5 26C6.10457 26 7 25.1046 7 24C7 22.8954 6.10457 22 5 22C3.89543 22 3 22.8954 3 24C3 25.1046 3.89543 26 5 26Z" fill="#E9F2FF"/>
+<g id="Vector_4">
+<path d="M11 7H29ZM11 15.5H29ZM11 24H29Z" fill="black"/>
+<path d="M11 7H29M11 15.5H29M11 24H29" stroke="#E9F2FF" stroke-width="2.5" stroke-linecap="round"/>
+</g>
+</g>
+</svg>

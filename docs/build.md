@@ -1,0 +1,40 @@
+# 从源码构建
+
+## 环境
+
+| 组件 | 版本或用途 |
+| --- | --- |
+| JDK | 17，Java 源码编译 |
+| Android Gradle Plugin | 8.11.1 |
+| Gradle | 8.13，由 Wrapper 下载并校验 SHA-256 |
+| Android SDK | Platform 36、Build Tools 35.0.0、Platform Tools |
+| 应用兼容性 | minSdk 24、targetSdk 35、compileSdk 36 |
+| 运行时 | AndroidX Fragment / RecyclerView / Lifecycle；Room；Media3；Glide、OkHttp |
+| 主机测试 | JUnit 4、Robolectric |
+
+用 Android Studio 的 SDK Manager 安装 SDK 组件，然后通过 `ANDROID_HOME` 或工作区的 `local.properties` 指定 SDK 目录。Windows 建议将克隆目录放在 ASCII 路径，例如 `C:\src\suixin-theatre`。首次构建需要向 Gradle、Google Maven 和 Maven Central 下载依赖。
+
+## 构建与安装
+
+```sh
+git clone https://github.com/weizuo909/suixin-theatre.git
+cd suixin-theatre
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Windows 使用 `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug`。调试包使用独立的应用 ID，可与发布版并存。运行 `./gradlew :app:lintRelease :app:assembleRelease` 可得到未签名的正式构建，维护者使用自有签名密钥完成分发。
+
+本地验证建议先打开首页的《雾里来信》，播放、切集、收藏并退出，再检查「我的」中是否能恢复。电视用方向键打开详情并返回原卡片焦点，再从首页进入演示频道并切换。系统语音识别需要设备支持，文字查找始终可用。
+
+## 项目结构
+
+| 位置 | 职责 |
+| --- | --- |
+| `TheatreActivity`、`HubFragment`、`DetailFragment` | 手机与电视入口、目录、导航与详情 |
+| `CatalogRepository`、`SourceCatalog`、`DemoCatalog` | 目录规范、分页、筛选、作品与媒体解析 |
+| `PlaybackController`、`MediaSources`、`VideoCacheStore` | Media3 播放、媒体类型、预缓冲和缓存 |
+| `LocalStore`、`AppDatabase` | Room 目录缓存、收藏和观看记录 |
+| `app/src/main/assets/demo/` | 随包演示片目、封面和样片 |
+
+日常构建直接使用已提交的原创素材。需要改动或重建样片时，安装 Pillow 和 imageio-ffmpeg 后运行 `python tools/generate_demo_assets.py`。
