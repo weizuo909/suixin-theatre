@@ -29,12 +29,12 @@ Windows 使用 `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug`。调�
 
 ## 应用内离线语音（可选）
 
-下载版直接使用设备的系统语音识别。需要构建应用内 SenseVoice 语音识别时，请按模型提供方的许可获取资源。使用 Python 3.11 或更高版本准备资源，工程按锁定文件校验 SHA-256。
+GitHub 正式 APK 内置原版 SenseVoice INT8 模型和原生语音库，适用于 arm64-v8a、armeabi-v7a、x86 和 x86_64。普通开发构建可以使用设备的系统识别。需要复现正式 APK 的离线语音配置时，使用 Python 3.11 或更高版本准备资源，构建时打开离线语音选项。
 
     python tools/prepare_voice_assets.py
-    ./gradlew -PwithOfflineVoice=true :app:assembleDebug
+    ./gradlew -PwithOfflineVoice=true :app:assembleRelease
 
-在 Android Studio 中也可使用同名 Gradle 属性。模型权重和原生 AAR 由上游提供，源码包含构建配置、校验值和许可文字。 [第三方声明](../THIRD_PARTY_NOTICES.md)
+Windows 下使用 Gradle Wrapper 的 .bat 命令。生成的 APK 位于 app/build/outputs/apk/release/，由维护者用发布签名密钥签名。工程通过锁定文件校验上游资源 SHA-256。 [第三方声明](../THIRD_PARTY_NOTICES.md)
 
 ## 项目结构
 

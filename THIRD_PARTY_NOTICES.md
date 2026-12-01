@@ -13,7 +13,7 @@
 | Gradle Wrapper | Apache 2.0。 [Gradle 源码和许可](https://github.com/gradle/gradle/blob/v8.13.0/LICENSE) |
 | JUnit 4、Robolectric | 构建期间使用，许可分别为 EPL 1.0 和 MIT。 [JUnit 4](https://github.com/junit-team/junit4) · [Robolectric](https://github.com/robolectric/robolectric) |
 
-应用内离线语音支持可选构建。sherpa-onnx 原生库和 Silero VAD 保留各自许可。SenseVoice 的来源和模型提供方的许可指引随工程保存。 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) · [SenseVoice](https://github.com/FunAudioLLM/SenseVoice) · [FunASR 模型条款](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE)
+v1.8.18 正式 APK 随包提供 SenseVoice INT8 和 Silero VAD。模型来自 FunAudioLLM / FunASR，由 k2-fsa/sherpa-onnx 导出为 ONNX INT8 格式。sherpa-onnx 原生库和 Silero VAD 保留各自许可。模型许可和上游来源随 APK 和源码提供。 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) · [SenseVoice](https://github.com/FunAudioLLM/SenseVoice) · [FunASR 模型条款](https://github.com/modelscope/FunASR/blob/main/MODEL_LICENSE)
 
 星河使用访客协议。相关客户端设计资料可参考 [hmjc-flutter](https://github.com/Gavinme/hmjc-flutter)。
 

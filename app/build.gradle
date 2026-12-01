@@ -8,8 +8,8 @@ android {
         applicationId 'io.github.weizuo909.suixintheatre'
         minSdk 24
         targetSdk 35
-        versionCode 31
-        versionName '1.8.17'
+        versionCode 32
+        versionName '1.8.18'
         javaCompileOptions { annotationProcessorOptions { arguments += ['room.schemaLocation': "$projectDir/schemas"] } }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
