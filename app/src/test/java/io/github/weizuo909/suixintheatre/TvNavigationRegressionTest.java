@@ -42,10 +42,9 @@ public class TvNavigationRegressionTest {
               TheatreModel.Listing listing = new TheatreModel.Listing(filter);
               try {
                 listing.items.add(new Content(new JSONObject()
-                    .put("source_id", "demo")
-                    .put("content_kind", kind.name())
+                    .put("source_id", kind == Kind.SHORT ? "hema" : "liangzi")
                     .put("source_item_id", kind.name())
-                    .put("series_id", "demo:" + kind.name())
+                    .put("series_id", "liangzi:" + kind.name())
                     .put("series_name", "回归样本")
                     .put("is_movie", kind == Kind.MOVIE)));
               } catch (Exception e) {
@@ -61,6 +60,8 @@ public class TvNavigationRegressionTest {
       };
     }
 
+    @Override
+    void warmVoice() {}
   }
 
   void layout(TheatreActivity activity) {
@@ -83,7 +84,7 @@ public class TvNavigationRegressionTest {
           .findFragmentById(TheatreActivity.CONTENT_ID);
       RecyclerView grid = module.equals("查找") ? page.searchResults.view : page.grid;
       Kind kind = module.equals("电影") ? Kind.MOVIE : module.equals("电视剧") ? Kind.SERIES : Kind.SHORT;
-      String identity = new ContentKey(kind, "demo", kind.name()).stable();
+      String identity = new ContentKey(kind, kind == Kind.SHORT ? "hema" : "liangzi", kind.name()).stable();
       View card = grid.findViewWithTag(identity);
       assertNotNull("A real result card must be laid out", card);
       assertTrue(card.requestFocus());
@@ -195,27 +196,27 @@ public class TvNavigationRegressionTest {
       activity.buildShell();
       activity.open("TV直播");
       activity.model.channels = java.util.Arrays.asList(
-          new LiveCatalog.Channel("海岸放映", "风景"),
-          new LiveCatalog.Channel("山间简报", "简报"));
+          new LiveCatalog.Channel("CCTV-1 综合", "央视"),
+          new LiveCatalog.Channel("湖南卫视", "卫视"));
       activity.showLiveChannels(false);
       layout(activity);
       LiveChannelDrawer drawer = activity.liveDrawer;
       assertTrue(drawer.groups.getChildAt(1).requestFocus());
-      assertEquals("风景", drawer.group);
-      assertEquals("海岸放映", drawer.adapter.items.get(0).name);
+      assertEquals("央视", drawer.group);
+      assertEquals("CCTV-1 综合", drawer.adapter.items.get(0).name);
       drawer.groups.getChildAt(1).performClick();
       layout(activity);
-      assertEquals("简报", drawer.group);
+      assertEquals("卫视", drawer.group);
       View channel = drawer.channels.findViewHolderForAdapterPosition(0).itemView;
       assertTrue(channel.requestFocus());
-      assertEquals("山间简报", activity.model.focus.get("live:focus:简报"));
+      assertEquals("湖南卫视", activity.model.focus.get("live:focus:卫视"));
       activity.back();
       assertNull(activity.liveDrawer);
       assertTrue(activity.fullscreen);
       activity.showLiveChannels(false);
       layout(activity);
-      assertEquals("简报", activity.liveDrawer.group);
-      assertEquals("live-channel:简报:山间简报", activity.root.findFocus().getTag());
+      assertEquals("卫视", activity.liveDrawer.group);
+      assertEquals("live-channel:卫视:湖南卫视", activity.root.findFocus().getTag());
       activity.back();
       activity.back();
       layout(activity);

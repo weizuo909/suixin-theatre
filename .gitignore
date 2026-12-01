@@ -6,6 +6,8 @@ local.properties
 *.apk
 *.aab
 *.idsig
+/app/libs/*.aar
+/app/src/main/assets/voice/
 *.jks
 *.keystore
 *.p12

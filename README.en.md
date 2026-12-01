@@ -2,11 +2,11 @@
 
 [简体中文](README.md) · [Download APK](https://github.com/weizuo909/suixin-theatre/releases/latest)
 
-Suixin Theatre is a native media player for Android phones and Android TV. Browse with touch or a D-pad, play sample episodes, save favourites, and resume where you left off. Its bundled demo library works offline and includes 15 fictional catalogue entries, three original clips, and two looped demo channels.
+Suixin Theatre (随心剧场) is a native player for Android phones, tablets, and Android TV. Browse online short dramas, TV series and films, and switch live TV channels. Use touch on phones and tablets or a D-pad on Android TV. Favourites and playback progress stay on the device.
 
 ## Install
 
-Download `suixin-theatre-1.8.16.apk` from [Releases](https://github.com/weizuo909/suixin-theatre/releases/latest). The same APK supports phones and Android TV devices from Android 7.0 (API 24). Open a featured title to try episode playback, or select the live-TV entry to switch between local demo channels. Voice search depends on the device's system recognizer.
+Download the v1.8.17 APK from [Releases](https://github.com/weizuo909/suixin-theatre/releases/latest). The same APK targets Android 7.0 (API 24) or later on phones, tablets, and Android TV. Online availability depends on each provider and the network. Voice search in the downloadable APK uses the device's system recognizer.
 
 ## Build
 

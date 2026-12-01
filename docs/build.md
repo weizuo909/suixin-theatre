@@ -25,16 +25,25 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 Windows 使用 `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug`。调试包使用独立的应用 ID，可与发布版并存。运行 `./gradlew :app:lintRelease :app:assembleRelease` 可得到未签名的正式构建，维护者使用自有签名密钥完成分发。
 
-本地验证建议先打开首页的《雾里来信》，播放、切集、收藏并退出，再检查「我的」中是否能恢复。电视用方向键打开详情并返回原卡片焦点，再从首页进入演示频道并切换。系统语音识别需要设备支持，文字查找始终可用。
+本地验证时可从在线目录打开可播放作品，依次检查播放、收藏和续播。平板在横竖屏各检查一次目录和详情。电视用方向键进入详情并返回原卡片，再打开电视直播并切台。系统语音识别需要设备支持，文字查找始终可用。
+
+## 应用内离线语音（可选）
+
+下载版直接使用设备的系统语音识别。需要构建应用内 SenseVoice 语音识别时，请按模型提供方的许可获取资源。使用 Python 3.11 或更高版本准备资源，工程按锁定文件校验 SHA-256。
+
+    python tools/prepare_voice_assets.py
+    ./gradlew -PwithOfflineVoice=true :app:assembleDebug
+
+在 Android Studio 中也可使用同名 Gradle 属性。模型权重和原生 AAR 由上游提供，源码包含构建配置、校验值和许可文字。 [第三方声明](../THIRD_PARTY_NOTICES.md)
 
 ## 项目结构
 
 | 位置 | 职责 |
 | --- | --- |
-| `TheatreActivity`、`HubFragment`、`DetailFragment` | 手机与电视入口、目录、导航与详情 |
+| `TheatreActivity`、`HubFragment`、`DetailFragment` | 手机、平板与电视入口、目录、导航与详情 |
 | `CatalogRepository`、`SourceCatalog`、`DemoCatalog` | 目录规范、分页、筛选、作品与媒体解析 |
 | `PlaybackController`、`MediaSources`、`VideoCacheStore` | Media3 播放、媒体类型、预缓冲和缓存 |
 | `LocalStore`、`AppDatabase` | Room 目录缓存、收藏和观看记录 |
-| `app/src/main/assets/demo/` | 随包演示片目、封面和样片 |
+| `app/src/main/assets/demo/` | v1.8.16 已保存演示条目的素材 |
 
 日常构建直接使用已提交的原创素材。需要改动或重建样片时，安装 Pillow 和 imageio-ffmpeg 后运行 `python tools/generate_demo_assets.py`。

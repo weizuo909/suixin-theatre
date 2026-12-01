@@ -4,7 +4,6 @@ import static io.github.weizuo909.suixintheatre.CatalogModels.*;
 import static org.junit.Assert.*;
 
 import android.content.Context;
-import java.util.List;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -16,24 +15,22 @@ import org.robolectric.annotation.Config;
 public class DemoCatalogTest {
   private final Context context = RuntimeEnvironment.getApplication();
 
-  @Test public void pagesAndSearchReturnOnlyMatchingDemoWorks() throws Exception {
-    DemoCatalog demo = new DemoCatalog(context);
-    Filter allShorts = new Filter(Kind.SHORT, "", "", "", "");
-    SourceCatalog.Page first = demo.fetch(allShorts, 1);
-    assertEquals(6, first.items.size());
-    assertTrue(first.more);
-    assertEquals(1, demo.fetch(allShorts, 2).items.size());
-    assertFalse(demo.fetch(allShorts, 2).more);
-    Filter query = new Filter(Kind.SHORT, "", "", "", "蓝色车票");
-    assertEquals(1, demo.fetch(query, 1).items.size());
-    assertTrue(demo.fetch(new Filter(Kind.MOVIE, "", "", "", "蓝色车票"), 1).items.isEmpty());
-  }
-
   @Test public void detailAndResolvePreserveEpisodeIdentityAndReadLocalMedia() throws Exception {
     CatalogRepository repository = new CatalogRepository(context);
     try {
       for (Kind kind : Kind.values()) {
-        Content card = repository.load(new Filter(kind, "", "", "", ""), null).items.get(0);
+        String id;
+        switch (kind) {
+          case SHORT: id = "mist"; break;
+          case SERIES: id = "route"; break;
+          case MOVIE: id = "field"; break;
+          case NEWS: id = "brief"; break;
+          default: throw new AssertionError(kind);
+        }
+        ContentKey key = new ContentKey(kind, "demo", id);
+        Content listed = new Content(repository.demo.detail(key));
+        Content card = new Content(Library.compact(listed.raw));
+        assertEquals(key, card.key);
         Content detail = repository.loadDetail(card);
         assertEquals(card.key, detail.key);
         CatalogRepository.Resolved media = repository.resolveMedia(detail, 0, 0, true);
@@ -48,13 +45,5 @@ public class DemoCatalogTest {
     }
   }
 
-  @Test public void channelsUsePackagedMediaAndRejectUntrustedSchemes() throws Exception {
-    List<LiveCatalog.Channel> list = LiveCatalog.read(context.getAssets().open("live-channels.m3u"));
-    assertEquals(2, list.size());
-    assertEquals("海岸放映", list.get(0).name);
-    assertEquals("山间简报", list.get(1).name);
-    assertTrue(list.get(0).urls.get(0).startsWith("asset:///demo/"));
-    assertFalse(LiveCatalog.safeUrl("asset:///demo/../private.mp4"));
-    assertFalse(LiveCatalog.safeUrl("http://example.test/stream.m3u8"));
-  }
+
 }

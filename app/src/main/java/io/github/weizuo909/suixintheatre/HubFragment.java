@@ -121,6 +121,7 @@ public final class HubFragment extends Fragment {
   }
 
   void refreshCurrent() {
+    host.sourceOrientation.retry();
     if (observed.isEmpty()) model.refreshLibrary();
     else
       for (TheatreModel.Listing listing : new LinkedHashSet<>(observed)) model.load(listing, true);
@@ -256,7 +257,7 @@ public final class HubFragment extends Fragment {
         shortcutTitle.setPadding(ui.tv ? ui.dp(10) : 0, 0, 0, 0);
         shortcutTitle.setTextColor(ui.tv ? ui.TEXT : 0xffffffff);
         tile.addView(shortcutTitle, new LinearLayout.LayoutParams(0, -2, 1));
-        TextView sub = ui.text(ui.tv ? (index == 0 ? "原创演示频道  ›" : "新闻热点 · 节目回看  ›") : descriptions[index], 10, false);
+        TextView sub = ui.text(ui.tv ? (index == 0 ? "央视 · 卫视 · 地方 · 体育  ›" : "新闻热点 · 节目回看  ›") : descriptions[index], 10, false);
         sub.setTextColor(ui.tv ? ui.MUTED : 0xffd3e4ff);
         tile.addView(sub);
         LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(0, ui.dp(ui.tv ? 56 : 48), 1);
@@ -480,9 +481,11 @@ public final class HubFragment extends Fragment {
     filterRows.setPadding(ui.dp(ui.tv ? 28 : 12), ui.dp(2), ui.dp(ui.tv ? 28 : 12), ui.dp(8));
     filterRows.addView(line, new LinearLayout.LayoutParams(-1, -2));
     if (ui.tv && kind == Kind.SHORT) {
+      dropdown(line, "来源", new String[] {"全部", "拾光", "星河"}, 3);
       dropdown(line, "题材", genres, 0);
       dropdown(line, "方向", new String[] {"全部方向", "竖屏", "横屏"}, 4);
     } else if (kind == Kind.SHORT) {
+      dropdown(line, "来源", new String[] {"全部", "拾光", "星河"}, 3);
       dropdown(line, "题材", genres, 0);
       dropdown(line, "方向", new String[] {"全部方向", "竖屏", "横屏"}, 4);
     } else {
@@ -600,6 +603,8 @@ public final class HubFragment extends Fragment {
         l -> {
           List<Content> shown = new ArrayList<>(), eligible = new ArrayList<>();
           for (Content c : l.items) {
+            if (filters[3].equals("拾光") && !c.key.source.equals("hongguo")
+                || filters[3].equals("星河") && !c.key.source.equals("hema")) continue;
             eligible.add(c);
             if (!host.acceptOrientation(c, filters[4])) continue;
             shown.add(c);

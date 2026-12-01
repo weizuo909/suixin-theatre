@@ -62,13 +62,16 @@ public class TheatreActivity extends FragmentActivity {
   AlertDialog popup;
   RequestScope navigationTask;
   EditText voiceInput;
-  boolean voiceRequested, tvSpeechActive;
-  boolean voiceChannels;
+  OfflineVoiceService voiceService;
+  boolean voiceBound, voiceRequested, tvSpeechActive;
+  boolean voiceChannels, offlineVoiceActive;
   long voiceGeneration;
   int nextSpeechRequest = TvSpeechSearch.REQUEST_CODE, pendingSpeechRequest;
   java.util.function.Consumer<List<String>> voiceResult;
   TvSpeechSession systemSpeech;
   VoiceListeningSheet voiceSheet;
+  SourceOrientation sourceOrientation;
+  OrientationCatalog originalOrientation;
   final Handler main = new Handler(Looper.getMainLooper());
 
   @Override
@@ -94,7 +97,14 @@ public class TheatreActivity extends FragmentActivity {
             == Configuration.UI_MODE_TYPE_TELEVISION;
     ui = new TheatreUi(this, tv);
     setTheme(ui.dark ? R.style.AppThemeDark : R.style.AppThemeLight);
-
+    originalOrientation = new OrientationCatalog(getSharedPreferences("video_orientation", 0));
+    originalOrientation.seed(this);
+    sourceOrientation =
+        new SourceOrientation(
+            model.repo.sources,
+            model.repo.web,
+            originalOrientation,
+            getSharedPreferences("source_orientation", 0));
     orientationLocked = getPreferences(MODE_PRIVATE).getBoolean("direction_locked", false);
     content = new FrameLayout(this);
     content.setId(CONTENT_ID);
@@ -547,7 +557,6 @@ public class TheatreActivity extends FragmentActivity {
     });
   }
 
-  // Route the back event through the app navigation stack.
   @android.annotation.SuppressLint("MissingSuperCall")
   @Override
   public void onBackPressed() {
@@ -627,20 +636,49 @@ public class TheatreActivity extends FragmentActivity {
   String orientationState(List<Content> items, String filter) {
     String wanted = orientationDirection(filter);
     if (wanted.isEmpty() || items.isEmpty()) return "";
-    long matched = items.stream()
-        .filter(item -> wanted.equals(item.raw.optString("orientation")))
-        .count();
+    int unknown = 0, pending = 0, matched = 0;
+    for (Content item : items) {
+      String known = sourceOrientation.known(item.raw);
+      if (known.equals(wanted)) matched++;
+      else if (known.equals(OrientationCatalog.UNKNOWN)) {
+        unknown++;
+        if (sourceOrientation.pending.contains(SourceOrientation.key(item.raw))) pending++;
+      }
+    }
     String direction = wanted.equals("landscape") ? "横屏" : "竖屏";
-    return matched == 0 ? "暂无" + direction + "内容" : "已找到 " + matched + " 项" + direction + "内容";
+    if (pending > 0)
+      return "方向识别中 · " + pending + " 项正在处理 · 已识别 " + matched + " 项" + direction + "内容";
+    if (unknown > 0 && originalOrientation.paused) return "方向识别已暂停 · 待识别 " + unknown + " 项";
+    if (unknown > 0)
+      return "仍有 "
+          + unknown
+          + " 项方向未知，刷新可重试"
+          + (matched == 0 ? " · 暂无已识别的" + direction + "内容" : "");
+    return matched == 0 ? "暂无已识别的" + direction + "内容" : "已识别 " + matched + " 项" + direction + "内容";
   }
 
-  boolean acceptOrientation(Content content, String filter) {
+  boolean acceptOrientation(Content c, String filter) {
     String wanted = orientationDirection(filter);
-    return wanted.isEmpty() || wanted.equals(content.raw.optString("orientation"));
+    if (wanted.isEmpty()) return true;
+    String known = sourceOrientation.known(c.raw);
+    if (known.equals("unknown"))
+      sourceOrientation.request(
+          c.raw,
+          () ->
+              main.post(
+                  () -> {
+                    Fragment f = getSupportFragmentManager().findFragmentById(CONTENT_ID);
+                    if (f instanceof HubFragment) {
+                      HubFragment h = (HubFragment) f;
+                      for (TheatreModel.Listing listing : new ArrayList<>(h.observed))
+                        listing.state.setValue(listing);
+                    }
+                  }));
+    return wanted.equals(known);
   }
 
   void openNewsLive() {
-    model.focus.put("live:requested", "山间简报");
+    model.focus.put("live:requested", "CCTV13");
     open("TV直播");
   }
 
@@ -741,7 +779,7 @@ public class TheatreActivity extends FragmentActivity {
     popup =
         new AlertDialog.Builder(this)
             .setTitle("清理视频缓存")
-            .setMessage("清理未在使用的视频文件与分片。当前播放和即将播放的数据受保护；收藏、历史、图片和设置保留。")
+            .setMessage("清理未在使用的视频文件与分片。当前播放和即将播放的数据受保护；收藏、历史、图片、设置和离线语音模型保留。")
             .setNegativeButton("取消", null)
             .setPositiveButton(
                 "清理",
@@ -770,6 +808,19 @@ public class TheatreActivity extends FragmentActivity {
     ui.applyDialogTypography(popup.getWindow().getDecorView());
   }
 
+  /** Keep the model ready while this activity is visible; no microphone is opened here. */
+  void warmVoice() {
+    if (!BuildConfig.BUNDLED_OFFLINE_VOICE) return;
+    if (voiceBound) {
+      if (voiceService != null) voiceService.warmUp();
+      return;
+    }
+    voiceBound =
+        bindService(
+            new Intent(this, OfflineVoiceService.class), voiceConnection, Context.BIND_AUTO_CREATE);
+    if (!voiceBound && voiceSheet != null) voiceSheet.showError("语音服务暂不可用，请重试");
+  }
+
   void voice(EditText input) {
     voice(input, false, null);
   }
@@ -782,7 +833,7 @@ public class TheatreActivity extends FragmentActivity {
     voiceResult = result;
     voiceRequested = true;
     model.playback.speech(true);
-    {
+    if (ui.tv || !BuildConfig.BUNDLED_OFFLINE_VOICE) {
       try {
         tvSpeechActive = true;
         pendingSpeechRequest = nextSpeechRequest++;
@@ -824,7 +875,7 @@ public class TheatreActivity extends FragmentActivity {
     final long generation = voiceGeneration;
     if (!voiceRequested) return;
     showVoiceSheet();
-    {
+    if (ui.tv || !BuildConfig.BUNDLED_OFFLINE_VOICE) {
       try {
         systemSpeech = createSystemSpeech(new TvSpeechSession.Callback() {
           public void state(String value) {
@@ -840,7 +891,8 @@ public class TheatreActivity extends FragmentActivity {
             if (generation != voiceGeneration) return;
             systemSpeech = null;
             android.util.Log.w("TheatreVoice", message);
-            voiceError(message);
+            if (startupFailure) startOfflineVoice();
+            else voiceError(message);
           }
         });
         if (systemSpeech != null) {
@@ -852,7 +904,23 @@ public class TheatreActivity extends FragmentActivity {
         android.util.Log.w("TheatreVoice", "Cannot create system recognition service", failure);
       }
     }
-    voiceError("设备没有可用的语音识别服务，请改用文字搜索");
+    startOfflineVoice();
+  }
+
+  void startOfflineVoice() {
+    if (!voiceRequested) return;
+    if (!BuildConfig.BUNDLED_OFFLINE_VOICE) {
+      voiceError("设备没有可用的语音识别服务，请改用文字搜索");
+      return;
+    }
+    if (systemSpeech != null) { systemSpeech.cancel(); systemSpeech = null; }
+    offlineVoiceActive = true;
+    showVoiceSheet();
+    android.util.Log.i("TheatreVoice", "provider=offline");
+    voiceSheet.showPreparing(voiceService != null && voiceService.isReady());
+    warmVoice();
+    if (voiceService != null) startVoiceCapture();
+    else if (!voiceBound) voiceError("应用内语音服务未能启动，请重试");
   }
 
   void voiceError(String message) {
@@ -873,14 +941,67 @@ public class TheatreActivity extends FragmentActivity {
     else target.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
   }
 
+  void startVoiceCapture() {
+    if (!voiceRequested || !offlineVoiceActive || voiceSheet == null || voiceService == null) return;
+    final long generation = voiceGeneration;
+    voiceService.start(
+        new OfflineVoiceService.Listener() {
+          public void state(String value) {
+            if (generation == voiceGeneration && voiceSheet != null) voiceSheet.showServiceState(value);
+          }
+
+          public void level(float value) {
+            if (generation == voiceGeneration && voiceSheet != null) voiceSheet.setAudioLevel(value);
+          }
+
+          public void result(String text) {
+            if (generation == voiceGeneration) acceptVoice(Collections.singletonList(text));
+          }
+
+          public void error(String value) {
+            if (generation == voiceGeneration) voiceError(value);
+          }
+        });
+  }
+
+  final ServiceConnection voiceConnection =
+      new ServiceConnection() {
+        public void onServiceConnected(ComponentName name, IBinder binder) {
+          if (!voiceBound) return;
+          if (!(binder instanceof OfflineVoiceService.LocalBinder)) {
+            try {
+              unbindService(voiceConnection);
+            } catch (IllegalArgumentException ignored) {
+            }
+            voiceBound = false;
+            voiceRequested = false;
+            if (model != null) model.playback.speech(false);
+            if (voiceSheet != null) voiceSheet.showError("语音服务连接失败，请重试");
+            return;
+          }
+          voiceService = ((OfflineVoiceService.LocalBinder) binder).service();
+          voiceService.warmUp();
+          if (voiceRequested) startVoiceCapture();
+        }
+
+        public void onServiceDisconnected(ComponentName name) {
+          voiceService = null;
+          voiceRequested = false;
+          if (voiceSheet != null) voiceSheet.showError("语音会话已中断，请关闭后重试");
+          if (model != null) model.playback.speech(false);
+        }
+      };
+
   void cancelVoice() {
     voiceGeneration++;
     tvSpeechActive = false;
     voiceRequested = false;
+    offlineVoiceActive = false;
     voiceResult = null;
     TvSpeechSession closingSystem = systemSpeech;
     systemSpeech = null;
     if (closingSystem != null) closingSystem.cancel();
+    if (voiceService != null) voiceService.cancel();
     voiceInput = null;
     VoiceListeningSheet closing = voiceSheet;
     voiceSheet = null;
@@ -905,7 +1026,12 @@ public class TheatreActivity extends FragmentActivity {
   void releaseVoice() {
     // The system recognizer takes foreground focus; keep its pending input until its result returns.
     if (!tvSpeechActive) cancelVoice();
-
+    else if (voiceService != null) voiceService.cancel();
+    if (voiceBound) {
+      unbindService(voiceConnection);
+      voiceBound = false;
+    }
+    voiceService = null;
   }
 
   @Override
@@ -924,7 +1050,6 @@ public class TheatreActivity extends FragmentActivity {
     }
   }
 
-  // Leave unhandled keys to the platform dispatch path.
   @android.annotation.SuppressLint("RestrictedApi")
   @Override
   public boolean dispatchKeyEvent(KeyEvent event) {
@@ -1001,6 +1126,7 @@ public class TheatreActivity extends FragmentActivity {
   protected void onStart() {
     super.onStart();
     model.playback.foreground(true);
+    warmVoice();
     startClock();
   }
 
@@ -1042,6 +1168,8 @@ public class TheatreActivity extends FragmentActivity {
     if (liveDrawer != null) closeLiveChannels();
     releaseVoice();
     screen.close();
+    sourceOrientation.close();
+    originalOrientation.close();
     main.removeCallbacksAndMessages(null);
     super.onDestroy();
   }

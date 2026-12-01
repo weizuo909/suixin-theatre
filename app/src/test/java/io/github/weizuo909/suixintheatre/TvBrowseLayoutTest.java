@@ -107,13 +107,13 @@ public class TvBrowseLayoutTest {
       assertNotNull(activity.liveDrawer.findViewWithTag("live-channel-search"));
       assertEquals(LiveCatalog.GROUPS.length, activity.liveDrawer.groups.getChildCount());
       assertTrue(activity.liveDrawer.groups.getChildAt(1).requestFocus());
-      assertEquals("风景", activity.liveDrawer.group);
+      assertEquals("央视", activity.liveDrawer.group);
       activity.liveDrawer.groups.getChildAt(1).performClick();
-      assertEquals("简报", activity.liveDrawer.group);
+      assertEquals("卫视", activity.liveDrawer.group);
       activity.model.channels = Arrays.asList(
-          new LiveCatalog.Channel("海岸放映", "风景"),
-          new LiveCatalog.Channel("山间简报", "简报"));
-      activity.liveDrawer.search.setText("海岸");
+          new LiveCatalog.Channel("CCTV-1 综合", "央视"),
+          new LiveCatalog.Channel("上海新闻", "地方台"));
+      activity.liveDrawer.search.setText("上海");
       assertEquals("Channel search should span all categories", 1,
           activity.liveDrawer.adapter.getItemCount());
       activity.back();

@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 
 /** A reviewed local snapshot of streams; each channel keeps its tested fallbacks. */
 final class LiveCatalog {
-    static final String[] GROUPS = {"风景", "简报"};
+    static final String[] GROUPS = {"央视", "卫视", "地方台", "体育"};
     static final Pattern GROUP = Pattern.compile("group-title=\"([^\"]+)\"");
     static final Pattern CCTV_KEY = Pattern.compile("CCTV0?(\\d{1,2})(?:综合|财经|综艺|中文国际|体育|电影|国防军事|电视剧|纪录|科教|戏曲|社会与法|新闻|少儿|音乐|奥林匹克|农业农村)?");
 
@@ -101,11 +101,10 @@ final class LiveCatalog {
     }
 
     static boolean safeUrl(String value) {
-        if (value.startsWith("asset:")) return SourceCatalog.media(value);
         if (value.contains(";") || value.contains("\"") || value.contains(" ") || value.contains("#") || value.indexOf("://", 8) >= 0) return false;
         try {
             URL url = new URL(value);
-            return "https".equals(url.getProtocol())
+            return ("https".equals(url.getProtocol()) || "http".equals(url.getProtocol()))
                 && url.getHost() != null && !url.getHost().isEmpty() && !value.contains("@");
         } catch (Exception e) { return false; }
     }

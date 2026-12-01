@@ -85,8 +85,14 @@ final class CatalogModels {
 
     Content(JSONObject j) throws JSONException {
       raw = new JSONObject(j.toString());
-      String provider = j.getString("source_id");
-      Kind kind = Kind.valueOf(j.getString("content_kind"));
+      String provider = j.optString("source_id", "hongguo");
+      Kind kind =
+          provider.equals("cctv")
+              ? Kind.NEWS
+              : j.optBoolean("is_movie")
+                  ? Kind.MOVIE
+                  : provider.equals("liangzi") ? Kind.SERIES : Kind.SHORT;
+      if ("demo".equals(provider)) kind = Kind.valueOf(j.getString("content_kind"));
       key = new ContentKey(kind, provider, j.optString("source_item_id", j.optString("series_id")));
       title = j.optString("series_name");
       cover = j.optString("series_cover");
@@ -98,7 +104,7 @@ final class CatalogModels {
       summary = j.optString("episode_summary");
       date =
           j.optString(
-              "program_date", kind == Kind.NEWS && updated > 0 ? ProgramDates.date(updated) : "");
+              "program_date", kind == Kind.NEWS && updated > 0 ? NewsCatalog.date(updated) : "");
       List<String> gs = new ArrayList<>();
       JSONArray tags = j.optJSONArray("series_genres");
       if (tags == null) tags = j.optJSONArray("tags");
@@ -115,7 +121,10 @@ final class CatalogModels {
           String sourceId = ids.optString(i),
               name =
                   names == null ? "第 " + (i + 1) + " 集" : names.optString(i, "第 " + (i + 1) + " 集");
-          String stablePart = name.trim();
+          String stablePart =
+              provider.equals("hongguo") || provider.equals("hema") || provider.equals("cctv")
+                  ? sourceId
+                  : name.trim();
           int duplicate = duplicates.getOrDefault(stablePart, 0);
           duplicates.put(stablePart, duplicate + 1);
           String episodeId =
@@ -177,7 +186,7 @@ final class CatalogModels {
       this.year = clean(year);
       this.query = query == null ? "" : query.trim();
       this.date = date == null ? "" : date.trim();
-      if (!this.date.isEmpty() && !ProgramDates.validDate(this.date))
+      if (!this.date.isEmpty() && !NewsCatalog.validDate(this.date))
         throw new IllegalArgumentException("无效节目日期");
     }
 

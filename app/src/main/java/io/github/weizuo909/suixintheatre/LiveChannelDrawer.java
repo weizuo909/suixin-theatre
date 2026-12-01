@@ -26,8 +26,8 @@ class LiveChannelDrawer extends LinearLayout {
     super(host);
     this.host = host;
     ui = host.ui;
-    group = host.model.focus.getOrDefault("live:group", LiveCatalog.GROUPS[0]);
-    if (!Arrays.asList(LiveCatalog.GROUPS).contains(group)) group = LiveCatalog.GROUPS[0];
+    group = host.model.focus.getOrDefault("live:group", "央视");
+    if (!Arrays.asList(LiveCatalog.GROUPS).contains(group)) group = "央视";
     setTag("live-channel-drawer");
     setOrientation(VERTICAL);
     setPadding(ui.dp(14), ui.dp(15), ui.dp(14), ui.dp(12));

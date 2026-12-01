@@ -27,8 +27,8 @@ public final class LiveFragment extends Fragment {
   TextView current, status, soundLabel, trackLabel, liveBadge;
   LinearLayout phoneControls;
   String lastChannelState = "";
-  static final String[] PHONE_GROUPS = {"全部", "风景", "简报"};
-  String group = LiveCatalog.GROUPS[0];
+  static final String[] PHONE_GROUPS = {"全部", "央视", "卫视", "地方", "新闻", "体育", "少儿"};
+  String group = "央视";
   boolean browsing = true;
   // ---- Live-only ink/surface rules; TheatreUi globals stay untouched for other pages. ----
   /** Player overlays sit on arbitrary video frames, so ink and scrim are theme-independent. */
@@ -209,9 +209,9 @@ public final class LiveFragment extends Fragment {
     host = (TheatreActivity) requireActivity();
     ui = host.ui;
     root = ui.column();
-    group = host.model.focus.getOrDefault("live:group", LiveCatalog.GROUPS[0]);
+    group = host.model.focus.getOrDefault("live:group", "央视");
     if (!ui.tv && group.equals("地方台")) group = "地方";
-    if (ui.tv && !Arrays.asList(LiveCatalog.GROUPS).contains(group)) group = LiveCatalog.GROUPS[0];
+    if (ui.tv && !Arrays.asList(LiveCatalog.GROUPS).contains(group)) group = "央视";
     return root;
   }
 
@@ -301,7 +301,7 @@ public final class LiveFragment extends Fragment {
     header.setBackgroundColor(ui.SHELL);
     View back = iconAction("76f89.svg", 7.2f, 12.7f, "返回", () -> host.back());
     header.addView(back, new FrameLayout.LayoutParams(ui.dp(48), -1, Gravity.START));
-    TextView heading = ui.text("演示频道", 17, true);
+    TextView heading = ui.text("TV直播", 17, true);
     heading.setTextColor(ui.TEXT);
     FrameLayout.LayoutParams headingLayout =
         new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER_VERTICAL);
@@ -516,7 +516,25 @@ public final class LiveFragment extends Fragment {
   }
 
   static boolean inPhoneGroup(LiveCatalog.Channel channel, String selected) {
-    return selected.equals("全部") || channel.group.equals(selected);
+    String name = LiveCatalog.displayName(channel.name);
+    String key = LiveCatalog.stationKey(channel.name);
+    switch (selected) {
+      case "全部":
+        return true;
+      case "地方":
+        return channel.group.equals("地方台");
+      case "新闻":
+        return name.contains("新闻") || key.equals("CCTV13") || key.startsWith("CGTN");
+      case "体育":
+        return channel.group.equals("体育")
+            || name.contains("体育")
+            || key.equals("CCTV5")
+            || key.equals("CCTV16");
+      case "少儿":
+        return name.contains("少儿") || name.contains("卡通") || key.equals("CCTV14");
+      default:
+        return channel.group.equals(selected);
+    }
   }
 
   static boolean sameChannel(LiveCatalog.Channel a, LiveCatalog.Channel b) {

@@ -25,7 +25,10 @@ final class CatalogRepository {
   }
 
   final Context context;
+  final WebCatalog web;
   final SourceCatalog sources;
+  final NewsCatalog news = new NewsCatalog();
+  final DemoCatalog demo;
   final LocalStore store;
   final ExecutorService workers = Executors.newFixedThreadPool(3),
       sourceWorkers = Executors.newFixedThreadPool(6),
@@ -42,7 +45,11 @@ final class CatalogRepository {
 
   CatalogRepository(Context context, SourceCatalog adapters) {
     this.context = context.getApplicationContext();
-    sources = adapters == null ? new SourceCatalog(new DemoCatalog(this.context)) : adapters;
+    web = new WebCatalog();
+    web.initialize(context);
+    demo = new DemoCatalog(this.context);
+    sources = adapters == null ? new SourceCatalog(web) : adapters;
+    sources.initialize(context);
     store = new LocalStore(context);
     storage.execute(
         () -> {
@@ -99,19 +106,43 @@ final class CatalogRepository {
 
   static final class Lane {
     final SourceCatalog.Source source;
+    final int category;
     final String key;
 
-    Lane(SourceCatalog.Source s) {
+    Lane(SourceCatalog.Source s, int category) {
       source = s;
-      key = s.id();
+      this.category = category;
+      key = s.id() + ":" + category;
     }
   }
 
   List<Lane> lanes(Filter f) {
     List<Lane> result = new ArrayList<>();
     for (SourceCatalog.Source source : sources.sources) {
-      if (source.supports(f.kind)) result.add(new Lane(source));
+      if (f.kind == Kind.SHORT && (source.id().equals("hongguo") || source.id().equals("hema")))
+        result.add(new Lane(source, 0));
+      else if (f.kind == Kind.SERIES && source.id().equals("liangzi")) {
+        if (!f.query.isEmpty()) result.add(new Lane(source, -1));
+        else
+          for (int type : new int[] {13, 14, 15, 16, 21, 22, 23, 24})
+            if (!f.area.equals("中国大陆") || type == 13) result.add(new Lane(source, type));
+      } else if (f.kind == Kind.MOVIE && source instanceof SourceCatalog.MovieCms) {
+        SourceCatalog.MovieCms s = (SourceCatalog.MovieCms) source;
+        if (!f.query.isEmpty()) result.add(new Lane(s, -1));
+        else if (s.genres.containsKey(f.genre)) result.add(new Lane(s, s.genres.get(f.genre)));
+        else for (int type : s.genres.values()) result.add(new Lane(s, type));
+      }
     }
+    // Rotate providers within each category before moving on to the next category.
+    result.sort(
+        Comparator.comparingInt(
+                (Lane l) ->
+                    new ArrayList<>(
+                            ((l.source instanceof SourceCatalog.Cms)
+                                ? ((SourceCatalog.Cms) l.source).allowed
+                                : Collections.singleton(0)))
+                        .indexOf(l.category))
+            .thenComparing(l -> l.source.id()));
     return result;
   }
 
@@ -152,66 +183,94 @@ final class CatalogRepository {
     Cursor cursor = previous == null ? new Cursor() : previous.copy();
     List<Content> items = new ArrayList<>();
     Map<String, String> errors = new LinkedHashMap<>();
-    List<Lane> all = lanes(f);
-    int start = cursor.pages.getOrDefault("@lane", 0);
-    List<Lane> selected = new ArrayList<>();
-    for (int k = 0; k < all.size() && selected.size() < 6; k++) {
-      Lane lane = all.get((start + k) % all.size());
-      if (!cursor.exhausted.contains(lane.key)) selected.add(lane);
-    }
-    cursor.pages.put(
-        "@lane", all.isEmpty() ? 0 : (start + Math.max(1, selected.size())) % all.size());
-    List<Future<SourceCatalog.Page>> futures = new ArrayList<>();
-    CompletionService<SourceCatalog.Page> completed =
-        new ExecutorCompletionService<>(sourceWorkers);
-    Map<Future<SourceCatalog.Page>, Lane> owners = new IdentityHashMap<>();
-    Set<Future<SourceCatalog.Page>> consumed = Collections.newSetFromMap(new IdentityHashMap<>());
-    List<RequestScope> laneScopes = new ArrayList<>();
-    long deadline = System.nanoTime() + Math.max(0, batchTimeoutNanos);
-    for (Lane lane : selected) {
-      RequestScope laneScope = new RequestScope();
-      laneScopes.add(laneScope);
-      int page = cursor.pages.getOrDefault(lane.key, 1);
-      futures.add(
-          completed.submit(
-              () -> {
-                RequestScope.CURRENT.set(laneScope);
-                try {
-                  laneScope.check();
-                  if (scope != null) scope.check();
-                  return lane.source.fetch(f, page);
-                } finally {
-                  RequestScope.CURRENT.remove();
-                }
-              }));
-      laneScope.attach(futures.get(futures.size() - 1));
-      owners.put(futures.get(futures.size() - 1), lane);
-    }
-    try {
-      while (consumed.size() < futures.size()) {
-        if (scope != null) scope.check();
-        long remaining = deadline - System.nanoTime();
-        Future<SourceCatalog.Page> ready = completed.poll();
-        if (ready == null && remaining > 0)
-          ready = completed.poll(remaining, TimeUnit.NANOSECONDS);
-        if (ready == null) break;
-        consumed.add(ready);
-        mergeLane(owners.get(ready), ready, f, cursor, items, errors, progress);
+    if (f.kind == Kind.NEWS) {
+      for (int i = 0; i < NewsCatalog.COLUMNS.length; i++) {
+        if (!f.genre.isEmpty() && !NewsCatalog.COLUMNS[i][0].equals(f.genre)) continue;
+        String key = "news:" + i;
+        if (cursor.exhausted.contains(key)) continue;
+        int page = cursor.pages.getOrDefault(key, 1);
+        try {
+          SourceCatalog.Page batch = news.fetch(i, page, f.date);
+          append(batch.items, f, cursor, items);
+          cursor.pages.put(key, page + 1);
+          if (!batch.more) cursor.exhausted.add(key);
+          publishProgress(items, errors, cursor, progress);
+        } catch (Exception e) {
+          errors.put(NewsCatalog.COLUMNS[i][1], message(e));
+        }
       }
-      for (Future<SourceCatalog.Page> future : futures) {
-        if (consumed.contains(future)) continue;
-        Lane lane = owners.get(future);
-        if (future.isDone()) mergeLane(lane, future, f, cursor, items, errors, progress);
-        else errors.put(lane.source.name(), "目录请求超时，请重试");
+    } else {
+      List<Lane> all = lanes(f);
+      int start = cursor.pages.getOrDefault("@lane", 0);
+      List<Lane> selected = new ArrayList<>();
+      for (int k = 0; k < all.size() && selected.size() < 6; k++) {
+        Lane lane = all.get((start + k) % all.size());
+        if (!cursor.exhausted.contains(lane.key)) selected.add(lane);
       }
-    } finally {
-      for (int i = 0; i < futures.size(); i++) {
-        if (!futures.get(i).isDone()) laneScopes.get(i).cancel();
+      cursor.pages.put(
+          "@lane", all.isEmpty() ? 0 : (start + Math.max(1, selected.size())) % all.size());
+      List<Future<SourceCatalog.Page>> futures = new ArrayList<>();
+      CompletionService<SourceCatalog.Page> completed =
+          new ExecutorCompletionService<>(sourceWorkers);
+      Map<Future<SourceCatalog.Page>, Lane> owners = new IdentityHashMap<>();
+      Set<Future<SourceCatalog.Page>> consumed = Collections.newSetFromMap(new IdentityHashMap<>());
+      List<RequestScope> laneScopes = new ArrayList<>();
+      long deadline = System.nanoTime() + Math.max(0, batchTimeoutNanos);
+      for (Lane lane : selected) {
+        RequestScope laneScope = new RequestScope();
+        laneScopes.add(laneScope);
+        int page = cursor.pages.getOrDefault(lane.key, 1);
+        futures.add(
+            completed.submit(
+                () -> {
+                  RequestScope.CURRENT.set(laneScope);
+                  try {
+                    laneScope.check();
+                    if (scope != null) scope.check();
+                    return lane.source instanceof SourceCatalog.Cms
+                        ? ((SourceCatalog.Cms) lane.source).fetchFiltered(lane.category, f, page)
+                        : lane.source.fetch(f.query, page);
+                  } finally {
+                    RequestScope.CURRENT.remove();
+                  }
+                }));
+        laneScope.attach(futures.get(futures.size() - 1));
+        owners.put(futures.get(futures.size() - 1), lane);
+      }
+      try {
+        while (consumed.size() < futures.size()) {
+          if (scope != null) scope.check();
+          long remaining = deadline - System.nanoTime();
+          Future<SourceCatalog.Page> ready = completed.poll();
+          if (ready == null && remaining > 0)
+            ready = completed.poll(remaining, TimeUnit.NANOSECONDS);
+          if (ready == null) break;
+          consumed.add(ready);
+          mergeLane(owners.get(ready), ready, f, cursor, items, errors, progress);
+        }
+        for (Future<SourceCatalog.Page> future : futures) {
+          if (consumed.contains(future)) continue;
+          Lane lane = owners.get(future);
+          if (future.isDone()) mergeLane(lane, future, f, cursor, items, errors, progress);
+          else errors.put(lane.source.name(), "目录请求超时，请重试");
+        }
+      } finally {
+        for (int i = 0; i < futures.size(); i++) {
+          if (!futures.get(i).isDone()) laneScopes.get(i).cancel();
+        }
       }
     }
     if (scope != null) scope.check();
     items.sort(Comparator.comparingLong((Content c) -> c.updated).reversed());
-    boolean more = all.stream().anyMatch(l -> !cursor.exhausted.contains(l.key));
+    boolean more;
+    if (f.kind == Kind.NEWS) {
+      more = false;
+      for (int i = 0; i < NewsCatalog.COLUMNS.length; i++)
+        if ((f.genre.isEmpty() || f.genre.equals(NewsCatalog.COLUMNS[i][0]))
+            && !cursor.exhausted.contains("news:" + i)) more = true;
+    } else {
+      more = lanes(f).stream().anyMatch(l -> !cursor.exhausted.contains(l.key));
+    }
     boolean offline = false;
     long at = System.currentTimeMillis();
     if (previous == null && items.isEmpty() && !errors.isEmpty()) {
@@ -252,7 +311,7 @@ final class CatalogRepository {
       try {
         store.cache(f.cacheKey(), j);
       } catch (Exception failure) {
-        errors.put("本机目录缓存", "目录已取得，缓存写入失败：" + message(failure));
+        errors.put("本机目录缓存", "在线目录已取得，缓存写入失败：" + message(failure));
       }
     }
     cursor.started = true;
@@ -324,7 +383,21 @@ final class CatalogRepository {
   }
 
   Content loadDetail(Content card) throws Exception {
-    JSONObject detail = sources.detail(card.key);
+    if ("demo".equals(card.key.source)) return new Content(demo.detail(card.key));
+    if (card.key.kind == Kind.NEWS) {
+      String guid = card.key.id;
+      if (!guid.matches("[A-Za-z0-9]{16,64}")) throw new IOException("无效节目身份");
+      // Navigation and legacy library snapshots omit episode arrays. A CCTV GUID identifies
+      // one public programme; only its queue entry is restored here, never a stale media URL.
+      JSONObject detail = new JSONObject(card.raw.toString());
+      detail
+          .put("vid_list", new JSONArray().put(guid))
+          .put("episode_names", new JSONArray().put("完整节目"));
+      detail.remove("play_routes");
+      detail.remove("play_urls");
+      return new Content(detail);
+    }
+    JSONObject detail = sources.detail(card.raw).getJSONObject("seriesDetail");
     detail
         .put("source_id", card.key.source)
         .put("source_item_id", card.key.id)
@@ -348,7 +421,7 @@ final class CatalogRepository {
       this.url = url;
       this.cached = cached;
       Map<String, String> h = new HashMap<>();
-      h.put("User-Agent", NetworkClients.USER_AGENT);
+      h.put("User-Agent", WebCatalog.UA);
       if (!r.referer.isEmpty()) h.put("Referer", r.referer);
       headers = Collections.unmodifiableMap(h);
     }
@@ -376,8 +449,12 @@ final class CatalogRepository {
     Episode episode = c.episodes.get(index);
     if (episode.routes.isEmpty()) throw new IOException("本集没有可用线路");
     Route r = episode.routes.get(Math.max(0, Math.min(route, episode.routes.size() - 1)));
-    if (refresh) {
-      JSONObject updated = sources.detail(c.key);
+    if (refresh
+        && !c.key.source.equals("demo")
+        && c.key.kind != Kind.NEWS
+        && !c.key.source.equals("hongguo")
+        && !c.key.source.equals("hema")) {
+      JSONObject updated = sources.detail(c.raw).getJSONObject("seriesDetail");
       updated
           .put("source_id", c.key.source)
           .put("source_item_id", c.key.id)
@@ -413,8 +490,17 @@ final class CatalogRepository {
       episode = found;
       r = refreshed;
     }
-    String url = r.url;
-    if (!SourceCatalog.media(url)) throw new IOException("播放地址无效");
+    if (c.key.source.equals("demo")) {
+      if (r.url.matches("asset:///demo/[a-z0-9-]+\\.(mp4|m3u8)"))
+        return new Resolved(selected, episode, r, r.url, false);
+      throw new IOException("演示媒体地址无效");
+    }
+    String url;
+    if (c.key.kind == Kind.NEWS) url = news.resolve(c.key.id);
+    else if (c.key.source.equals("hongguo") || c.key.source.equals("hema"))
+      url = sources.playUrl(c.raw, index);
+    else url = r.url;
+    if (!url.startsWith("file:") && !SourceCatalog.media(url)) throw new IOException("播放地址无效");
     return new Resolved(selected, episode, r, url, false);
   }
 

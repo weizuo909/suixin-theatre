@@ -1,14 +1,15 @@
-# 目录提供方
+# 节目来源和目录接入
 
-`SourceCatalog.Source` 是客户端内部的目录接入接口。内置实现 `DemoCatalog` 从 `app/src/main/assets/demo/catalog.json` 读取内容。
-
-| 方法 | 约定 |
+| 目录 | 接入方式 |
 | --- | --- |
-| `id()` 和 `name()` | 返回稳定来源 ID 和界面显示名。每个来源 ID 在注册列表中唯一 |
-| `supports(kind)` | 声明支持的类别：`SHORT`、`SERIES`、`MOVIE` 或 `NEWS` |
-| `fetch(filter, page)` | 页码从 1 开始。按筛选返回一页规范化条目，并通过 `Page.more` 声明是否还有下一页 |
-| `detail(key)` | 用来源 ID、类别和稳定条目 ID 取得带选集数据的完整作品 |
+| 短剧 | 拾光使用红果公开网页数据，星河使用河马剧场的访客目录与逐集播放响应 |
+| 电视剧 | 量子目录，支持分类、搜索和详情 |
+| 电影 | 量子、非凡和暴风目录，按作品合并可用版本 |
+| 电视直播 | 本地 M3U 清单记录频道分类与可选线路 |
+| 新闻播报 | 来源公布的栏目和公开节目播放信息 |
 
-条目需要 `source_id`、`source_item_id`、`content_kind`、`series_id`、`series_name`。封面和背景可使用 HTTPS 或包内 `file:///android_asset/demo/` 地址。选集 `vid_list` 使用有权分发的 HTTPS 媒体或演示目录的 `asset:///demo/` 媒体。使用 `orientation` 声明 `landscape` 或 `portrait` 时，可参与方向筛选。
+拾光的网页可能提供完整播放、试看片段或仅有目录资料，客户端按官网实际提供的公开媒体地址播放。星河访客模式只播放无需付费且返回所选集数地址的内容。来源下线、地区限制、频道线路和节目权限可能变化。
 
-在 `CatalogRepository` 的默认 `SourceCatalog` 注册表中加入实现。接口在后台执行，测试可通过注入注册表使用本地样本。来源需要让筛选结果遵循 `CatalogModels.Filter` 的语义，并保持作品和选集标识稳定，以便收藏和续播恢复。
+开发者可实现 **SourceCatalog.Source**，提供稳定来源标识、界面名称、分页查找和详情。**CatalogRepository** 管理异步请求、筛选与本地资料。目录条目和集数要保持稳定标识，便于恢复收藏和续播。**LiveCatalog** 解析 M3U 清单，播放器使用通过清单与网络策略校验的线路。
+
+MIT 覆盖随心剧场的自有代码。节目、海报和各来源服务按权利人的许可及来源规则使用。 [第三方声明](../THIRD_PARTY_NOTICES.md)

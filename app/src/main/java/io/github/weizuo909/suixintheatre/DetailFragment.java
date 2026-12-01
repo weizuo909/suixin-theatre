@@ -265,6 +265,18 @@ public final class DetailFragment extends Fragment {
               host.model.search = content.title;
               host.open("查找");
             }));
+    if ("hongguo".equals(content.key.source) && content.key.id.matches("[0-9]{1,24}")) {
+      text.addView(ui.text("拾光按官网提供的播放范围展示，部分剧集为试看。", 12, false));
+      text.addView(ui.button("打开来源网页", () -> {
+        android.net.Uri uri = android.net.Uri.parse(WebCatalog.ORIGIN + "/detail")
+            .buildUpon().appendQueryParameter("series_id", content.key.id).build();
+        try {
+          startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, uri));
+        } catch (android.content.ActivityNotFoundException unavailable) {
+          host.toast("这台设备没有可打开网页的应用");
+        }
+      }));
+    }
     if (widePhone) {
       ui.gap(text, 12);
       text.addView(intro);
