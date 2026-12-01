@@ -36,6 +36,12 @@ GitHub 正式 APK 内置原版 SenseVoice INT8 模型和原生语音库，适用
 
 Windows 下使用 Gradle Wrapper 的 .bat 命令。生成的 APK 位于 app/build/outputs/apk/release/，由维护者用发布签名密钥签名。工程通过锁定文件校验上游资源 SHA-256。 [第三方声明](../THIRD_PARTY_NOTICES.md)
 
+### 正式 APK 验证
+
+公开版沿用同一签名证书。先用 `zipalign -P 16 -f 4` 对齐未签名包，再用 `apksigner sign` 显式启用 `--v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true`。用 `apksigner verify --min-sdk-version 23 --verbose --print-certs` 核对三种签名和上一版的证书指纹，并计算上传文件的 SHA-256。校验时指定 API 23 是为覆盖 v1 路径，应用最低系统版本仍为 Android 7.0。
+
+正式附件上传后，运行 GitHub Actions 的 **Verify release APK installation**，传入本次和上一版标签、新 APK 的附件 ID 及 SHA-256，验证全新安装和覆盖升级。
+
 ## 项目结构
 
 | 位置 | 职责 |

@@ -1,0 +1,89 @@
+name: Verify release APK installation
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Release or draft tag to install
+        required: true
+        type: string
+      apk_asset_id:
+        description: GitHub asset ID for the signed candidate APK
+        required: true
+        type: string
+      apk_sha256:
+        description: SHA-256 from the verified candidate APK
+        required: true
+        type: string
+      previous_tag:
+        description: Released tag to upgrade from
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    env:
+      APP_ID: io.github.weizuo909.suixintheatre
+      ANDROID_SERIAL: emulator-5554
+    steps:
+      - name: Download and verify release attachments
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK_ASSET_ID: ${{ inputs.apk_asset_id }}
+          APK_SHA256: ${{ inputs.apk_sha256 }}
+          PREVIOUS_TAG: ${{ inputs.previous_tag }}
+        run: |
+          [[ "$APK_ASSET_ID" =~ ^[0-9]+$ && "$APK_SHA256" =~ ^[a-f0-9]{64}$ ]]
+          release_apk="$RUNNER_TEMP/candidate.apk"
+          gh api -H 'Accept: application/octet-stream' \
+            "repos/$GITHUB_REPOSITORY/releases/assets/$APK_ASSET_ID" > "$release_apk"
+          printf '%s  %s\n' "$APK_SHA256" "$release_apk" | sha256sum --check --strict
+          cd "$(mktemp -d "$RUNNER_TEMP/apk.XXXXXX")"
+          previous_name="suixin-theatre-${PREVIOUS_TAG#v}"
+          gh release download "$PREVIOUS_TAG" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$previous_name.apk" --pattern "$previous_name-SHA256SUMS.txt"
+          sha256sum --check --strict "$previous_name-SHA256SUMS.txt"
+          {
+            echo "RELEASE_APK=$release_apk"
+            echo "PREVIOUS_APK=$PWD/$previous_name.apk"
+          } >> "$GITHUB_ENV"
+
+      - name: Start Android 35 emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          image='system-images;android-35;google_apis;x86_64'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'emulator' "$image"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd \
+            --name release-test --package "$image" <<< no
+          "$ANDROID_HOME/emulator/emulator" -avd release-test -port 5554 \
+            -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+            -partition-size 4096 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 180 adb wait-for-device
+          timeout 180 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 2; done'
+          adb shell getprop ro.build.version.release
+
+      - name: Verify clean install and in-place upgrade
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          adb install --no-streaming "$RELEASE_APK"
+          adb shell dumpsys package "$APP_ID" | grep -F "versionName=${RELEASE_TAG#v}"
+          adb uninstall "$APP_ID"
+          adb install --no-streaming "$PREVIOUS_APK"
+          adb install --no-streaming -r "$RELEASE_APK"
+          adb shell dumpsys package "$APP_ID" | grep -F "versionName=${RELEASE_TAG#v}"
+
+      - name: Show emulator diagnostics on failure
+        if: failure()
+        run: |
+          if [ -f "$RUNNER_TEMP/emulator.log" ]; then
+            tail -n 80 "$RUNNER_TEMP/emulator.log"
+          fi
