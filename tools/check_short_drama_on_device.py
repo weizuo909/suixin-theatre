@@ -54,6 +54,7 @@ def playing(text, _label):
 def main():
     adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
     adb("shell", "wm", "dismiss-keyguard")
+    adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
     adb("shell", "am", "start", "-W", "-n",
         "io.github.weizuo909.suixintheatre/.MainActivity")
     tap("短剧标签", lambda text, label: label == "短剧")
