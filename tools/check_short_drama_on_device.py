@@ -38,8 +38,8 @@ def wait_for(description, matches, seconds=45):
     raise RuntimeError(f"Did not observe {description}. Screen labels: {labels[:30]}")
 
 
-def tap(description, matches):
-    node = wait_for(description, matches)
+def tap(description, matches, seconds=45):
+    node = wait_for(description, matches, seconds)
     left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds", "")))
     adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
@@ -65,7 +65,14 @@ def main():
     tap("当前星河来源", lambda text, label: text.startswith("星河") and "▾" in text)
     tap("拾光选项", lambda text, label: text == "拾光")
     tap(TITLE, lambda text, label: label.startswith(TITLE + "，"))
-    tap("从头播放", lambda text, label: text == "从头播放")
+    start = lambda text, label: text == "从头播放"
+    try:
+        tap("从头播放", start, seconds=6)
+    except RuntimeError:
+        width, height = map(int, re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+        x = str(width // 2)
+        adb("shell", "input", "swipe", x, str(height * 3 // 4), x, str(height // 3), "400")
+        tap("从头播放", start)
     wait_for(f"{TITLE} public playback clock to advance", playing, seconds=60)
     print(f"{TITLE}: public video loaded and playback position advanced", flush=True)
 
