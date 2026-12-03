@@ -94,13 +94,6 @@ jobs:
           adb install --no-streaming -r "$RELEASE_APK"
           adb shell dumpsys package "$APP_ID" | grep -F "versionName=${RELEASE_TAG#v}"
 
-      - name: Show emulator diagnostics on failure
-        if: failure()
-        run: |
-          if [ -f "$RUNNER_TEMP/emulator.log" ]; then
-            tail -n 80 "$RUNNER_TEMP/emulator.log"
-          fi
-
       - uses: actions/checkout@v6
         if: inputs.check_short_drama
         with:
@@ -109,3 +102,13 @@ jobs:
       - name: Verify short-drama catalogue and playback
         if: inputs.check_short_drama
         run: python3 tools/check_short_drama_on_device.py
+
+      - name: Show emulator diagnostics on failure
+        if: failure()
+        run: |
+          if [ -f "$RUNNER_TEMP/emulator.log" ]; then
+            tail -n 50 "$RUNNER_TEMP/emulator.log"
+          fi
+          if command -v adb >/dev/null; then
+            adb logcat -d -t 80 AndroidRuntime:E '*:S' || true
+          fi

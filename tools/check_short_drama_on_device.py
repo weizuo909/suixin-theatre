@@ -52,8 +52,10 @@ def playing(text, _label):
 
 
 def main():
+    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
+    adb("shell", "wm", "dismiss-keyguard")
     adb("shell", "am", "start", "-W", "-n",
-        "io.github.weizuo909.suixintheatre/.TheatreActivity")
+        "io.github.weizuo909.suixintheatre/.MainActivity")
     tap("短剧标签", lambda text, label: label == "短剧")
     tap("来源筛选", lambda text, label: text.startswith("来源"))
     tap("星河选项", lambda text, label: text == "星河")
