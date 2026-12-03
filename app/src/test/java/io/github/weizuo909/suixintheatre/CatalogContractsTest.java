@@ -81,6 +81,34 @@ public class CatalogContractsTest {
         assertNull(web.playerDimensions("123", "456"));
     }
 
+    @Test public void hongguoResolvesThePublicClipForAnOpaqueEpisodeId() throws Exception {
+        String series = "7710503618658454553";
+        String episode = "v1_OrVn8y1MeMEceiaS9W_vEwgRLqA";
+        String clip = "https://media.example.test/preview.mp4";
+        JSONObject geometry = new JSONObject().put("seriesId", series).put("itemId", episode)
+            .put("width", 360).put("height", 640);
+        JSONObject state = new JSONObject().put("series_id", series).put("vid", episode)
+            .put("protectedPlayback", true).put("publicVideoSeo", geometry)
+            .put("public_preview_url", clip);
+        WebCatalog web = new WebCatalog() {
+            @Override public JSONObject page(String path, String field) {
+                assertEquals("/player/" + series + "/" + episode, path);
+                assertEquals("vid", field);
+                return state;
+            }
+        };
+        SourceCatalog sources = new SourceCatalog(web);
+        JSONObject detail = record("hongguo", series, "初见玫瑰")
+            .put("vid_list", new JSONArray().put(episode));
+        assertEquals(clip, sources.playUrl(detail, 0));
+        assertEquals(360, web.playerDimensions(series, episode).getInt("width"));
+        state.remove("public_preview_url");
+        assertThrows(java.io.IOException.class, () -> sources.playUrl(detail, 0));
+        assertThrows(java.io.IOException.class, () -> web.play(series, "v1_a/../b"));
+        state.put("vid", "v1_unrelated");
+        assertThrows(java.io.IOException.class, () -> sources.playUrl(detail, 0));
+    }
+
     @Test public void publicClipMustBelongToTheRequestedWebEpisode() throws Exception {
         String clip = "https://media.example.test/trailer.mp4";
         String episode = "/player/123/456";

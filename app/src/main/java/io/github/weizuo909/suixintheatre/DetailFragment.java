@@ -270,11 +270,7 @@ public final class DetailFragment extends Fragment {
       text.addView(ui.button("打开来源网页", () -> {
         android.net.Uri uri = android.net.Uri.parse(WebCatalog.ORIGIN + "/detail")
             .buildUpon().appendQueryParameter("series_id", content.key.id).build();
-        try {
-          startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, uri));
-        } catch (android.content.ActivityNotFoundException unavailable) {
-          host.toast("这台设备没有可打开网页的应用");
-        }
+        host.openSourcePage(uri);
       }));
     }
     if (widePhone) {
@@ -299,7 +295,8 @@ public final class DetailFragment extends Fragment {
         ui.gap(body, 8);
       }
     }
-    body.addView(ui.text("选集 · 实际可播 " + content.episodes.size(), 20, true));
+    String episodeLabel = "hongguo".equals(content.key.source) ? "官网列出 " : "实际可播 ";
+    body.addView(ui.text("选集 · " + episodeLabel + content.episodes.size() + " 集", 20, true));
     ui.gap(body, 8);
     LinearLayout groups = ui.row();
     int total = content.episodes.size();

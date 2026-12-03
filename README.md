@@ -22,7 +22,7 @@
 
 ## 下载与使用
 
-下载 [随心剧场 v1.8.19 APK](https://github.com/weizuo909/suixin-theatre/releases/download/v1.8.19/suixin-theatre-1.8.19.apk)，安装后可从首页进入短剧、电视剧、电影或「TV直播」。**正式 APK 内置 SenseVoice 离线语音模型**，安装包约 400 MB。已安装 v1.8.16–v1.8.18 公开版的用户可覆盖升级，收藏和观看记录保留在本机。 [更新记录](CHANGELOG.md)
+下载 [随心剧场 v1.8.20 APK](https://github.com/weizuo909/suixin-theatre/releases/download/v1.8.20/suixin-theatre-1.8.20.apk)，安装后可从首页进入短剧、电视剧、电影或「TV直播」。**正式 APK 内置 SenseVoice 离线语音模型**，安装包约 400 MB。已安装 v1.8.16–v1.8.19 公开版的用户可覆盖升级，收藏和观看记录保留在本机。 [更新记录](CHANGELOG.md)
 
 | 设备 | 操作与布局 |
 | --- | --- |

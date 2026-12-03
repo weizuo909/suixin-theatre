@@ -717,6 +717,14 @@ public class TheatreActivity extends FragmentActivity {
     ui.applyDialogTypography(popup.getWindow().getDecorView());
   }
 
+  void openSourcePage(android.net.Uri uri) {
+    try {
+      startActivity(new Intent(Intent.ACTION_VIEW, uri));
+    } catch (ActivityNotFoundException unavailable) {
+      toast("这台设备没有可打开网页的应用");
+    }
+  }
+
   void toast(String text) {
     Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
   }

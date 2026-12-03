@@ -222,7 +222,8 @@ final class ContentAdapter
     String info = c.summary;
     if (info.isEmpty()) {
       int n = c.raw.optInt("accessible_episode_cnt", c.raw.optInt("episode_cnt"));
-      info = n > 0 ? "当前可播 " + n + " 集" : String.join(" · ", c.genres);
+      String countLabel = "hongguo".equals(c.key.source) ? "官网列出 " : "当前可播 ";
+      info = n > 0 ? countLabel + n + " 集" : String.join(" · ", c.genres);
     }
     h.meta.setText(info);
     h.itemView.setContentDescription(c.title + "，" + info);

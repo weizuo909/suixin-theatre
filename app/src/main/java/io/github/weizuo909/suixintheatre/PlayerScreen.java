@@ -311,9 +311,13 @@ final class PlayerScreen extends FrameLayout implements PlaybackController.Liste
               : 0);
     }
     if (controller.state == PlaybackController.State.ERROR) {
-      status.setText(controller.message + " · 点击重试");
+      android.net.Uri sourcePage = sourceEpisodePage();
+      status.setText(controller.message + (sourcePage == null ? " · 点击重试" : " · 打开本集网页"));
       status.setFocusable(true);
-      status.setOnClickListener(v -> controller.retry());
+      status.setOnClickListener(v -> {
+        if (sourcePage == null) controller.retry();
+        else host.openSourcePage(sourcePage);
+      });
     } else {
       status.setFocusable(false);
       status.setOnClickListener(null);
@@ -328,6 +332,18 @@ final class PlayerScreen extends FrameLayout implements PlaybackController.Liste
         .setFlags(
             running ? WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : 0,
             WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+  }
+
+  private android.net.Uri sourceEpisodePage() {
+    CatalogModels.Content content = controller.content;
+    if (content == null || !"hongguo".equals(content.key.source)
+        || controller.episode < 0 || controller.episode >= content.episodes.size()) return null;
+    try {
+      String episode = content.episodes.get(controller.episode).sourceId;
+      return android.net.Uri.parse(WebCatalog.ORIGIN + WebCatalog.playerPath(content.key.id, episode));
+    } catch (java.io.IOException invalidId) {
+      return null;
+    }
   }
 
   void routes() {

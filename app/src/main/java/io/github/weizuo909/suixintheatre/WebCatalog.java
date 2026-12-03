@@ -83,10 +83,17 @@ public class WebCatalog {
         String path = "/api/search/result?query=" + SourceCatalog.encode(query);
         return new JSONObject(new String(download(ORIGIN + path, 8 * 1024 * 1024), "UTF-8"));
     }
-    private String id(String value)throws IOException {if(!value.matches("[0-9]{1,24}"))throw new IOException("无效节目编号");return value;}
-    public JSONObject detail(String series) throws Exception {return page("/detail?series_id="+id(series),"seriesDetail");}
+    static String playerPath(String series, String video) throws IOException {
+        if (!video.matches("[0-9]{1,24}|v1_[A-Za-z0-9_-]{1,128}")) {
+            throw new IOException("无效的拾光分集编号，请刷新作品详情");
+        }
+        return "/player/" + SourceCatalog.numeric(series) + "/" + video;
+    }
+    public JSONObject detail(String series) throws Exception {
+        return page("/detail?series_id=" + SourceCatalog.numeric(series), "seriesDetail");
+    }
     private JSONObject playerData(String series, String video) throws Exception {
-        JSONObject data = page("/player/" + id(series) + "/" + id(video), "vid");
+        JSONObject data = page(playerPath(series, video), "vid");
         if (!series.equals(data.optString("series_id")) || !video.equals(data.optString("vid"))) {
             throw new IOException("官网返回的集数不匹配");
         }
@@ -109,7 +116,7 @@ public class WebCatalog {
         String clip = data.optString("public_preview_url");
         if (SourceCatalog.media(clip))
             return new JSONObject().put("main_url", clip).put("public_preview", true);
-        throw new IOException("该集暂无公开播放地址，可在来源平台查看");
+        throw new IOException("官网暂未提供该集的公开播放地址");
     }
     public static int accessible(JSONObject series) {
         JSONArray ids=series.optJSONArray("vid_list");

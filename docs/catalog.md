@@ -10,6 +10,8 @@
 
 拾光的网页可能提供完整播放、试看片段或仅有目录资料，客户端按官网实际提供的公开媒体地址播放。星河访客模式只播放无需付费且返回所选集数地址的内容。来源下线、地区限制、频道线路和节目权限可能变化。
 
+星河目录 `www.kuaikaw.cn` 使用 DigiCert TLS RSA4096 Root G5。为兼容缺少该根证书的安卓设备，应用仅对这个域名在系统证书库之外补充该官方根证书。 [DigiCert 根证书列表](https://knowledge.digicert.com/general-information/digicert-trusted-root-authority-certificates)
+
 开发者可实现 **SourceCatalog.Source**，提供稳定来源标识、界面名称、分页查找和详情。**CatalogRepository** 管理异步请求、筛选与本地资料。目录条目和集数要保持稳定标识，便于恢复收藏和续播。**LiveCatalog** 解析 M3U 清单，播放器使用通过清单与网络策略校验的线路。
 
 MIT 覆盖随心剧场的自有代码。节目、海报和各来源服务按权利人的许可及来源规则使用。 [第三方声明](../THIRD_PARTY_NOTICES.md)

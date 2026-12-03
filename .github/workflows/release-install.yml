@@ -19,6 +19,10 @@ on:
         description: Released tag to upgrade from
         required: true
         type: string
+      check_short_drama:
+        description: Check the live short-drama catalogue and public playback
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -96,3 +100,12 @@ jobs:
           if [ -f "$RUNNER_TEMP/emulator.log" ]; then
             tail -n 80 "$RUNNER_TEMP/emulator.log"
           fi
+
+      - uses: actions/checkout@v6
+        if: inputs.check_short_drama
+        with:
+          persist-credentials: false
+
+      - name: Verify short-drama catalogue and playback
+        if: inputs.check_short_drama
+        run: python3 tools/check_short_drama_on_device.py
