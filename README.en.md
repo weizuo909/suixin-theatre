@@ -6,7 +6,7 @@ Suixin Theatre (随心剧场) is a native player for Android phones, tablets, an
 
 ## Install
 
-Download the v1.8.18 APK from [Releases](https://github.com/weizuo909/suixin-theatre/releases/latest). It includes the SenseVoice model and native speech runtime for all four supported Android architectures. The APK targets Android 7.0 (API 24) or later on phones, tablets, and Android TV. Online availability depends on each provider and the network.
+Download the v1.8.21 APK from [Releases](https://github.com/weizuo909/suixin-theatre/releases/latest). It includes the SenseVoice model and native speech runtime for all four supported Android architectures. The APK targets Android 7.0 (API 24) or later on phones, tablets, and Android TV. Online availability depends on each provider and the network.
 
 ## Build
 
