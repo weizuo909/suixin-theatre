@@ -67,7 +67,7 @@ def main():
 
     tap("当前星河来源", lambda text, label: text.startswith("星河") and "▾" in text)
     tap("暴风选项", lambda text, label: text == "暴风")
-    tap("暴风短剧", lambda text, label: "，当前可播 " in label)
+    tap("暴风短剧", lambda text, label: re.search(r"，已更新 [1-9]\d* 集$", label))
     start = lambda text, label: text == "从头播放"
     try:
         tap("从头播放", start, seconds=6)
