@@ -173,18 +173,28 @@ final class CatalogModels {
 
   static final class Filter {
     final Kind kind;
-    final String genre, area, year, query, date;
+    final String genre, area, year, query, date, shortSource;
+    final String titleKey;
 
     Filter(Kind kind, String genre, String area, String year, String query) {
       this(kind, genre, area, year, query, "");
     }
 
     Filter(Kind kind, String genre, String area, String year, String query, String date) {
+      this(kind, genre, area, year, query, date, "");
+    }
+
+    Filter(Kind kind, String genre, String area, String year, String query, String date, String shortSource) {
+      this.shortSource = clean(shortSource);
       this.kind = kind;
       this.genre = clean(genre);
       this.area = clean(area);
       this.year = clean(year);
-      this.query = query == null ? "" : query.trim();
+      String typed = query == null ? "" : query.trim();
+      String lookup = java.text.Normalizer.normalize(typed, java.text.Normalizer.Form.NFKC)
+          .replaceFirst("^《(.+)》$", "$1").replaceAll("(?<=[\\u3400-\\u9fff])\\s+(?=[\\u3400-\\u9fff])", "").trim();
+      this.query = lookup.isEmpty() ? typed : lookup;
+      this.titleKey = normalize(this.query);
       this.date = date == null ? "" : date.trim();
       if (!this.date.isEmpty() && !NewsCatalog.validDate(this.date))
         throw new IllegalArgumentException("无效节目日期");
@@ -195,17 +205,28 @@ final class CatalogModels {
     }
 
     String cacheKey() {
-      return new JSONArray()
+      JSONArray key = new JSONArray()
           .put(kind.name())
           .put(genre)
           .put(area)
           .put(year)
           .put(query)
-          .put(date)
-          .toString();
+          .put(date);
+      if (!shortSource.isEmpty()) key.put(shortSource);
+      return key.toString();
+    }
+
+    boolean acceptsShortSource(String source) {
+      switch (source) {
+        case "hema": return shortSource.isEmpty() || shortSource.equals("星河");
+        case "short_baofeng": return shortSource.isEmpty() || shortSource.equals("暴风");
+        case "hongguo": return shortSource.equals("拾光");
+        default: return false;
+      }
     }
 
     boolean accepts(Content c) {
+      if (kind == Kind.SHORT && !acceptsShortSource(c.key.source)) return false;
       if (c.key.kind != kind || (!date.isEmpty() && !date.equals(c.date))) return false;
       if (!genre.isEmpty()
           && !c.genres.contains(genre)
@@ -220,11 +241,15 @@ final class CatalogModels {
           }
         } else if (!year.equals(c.year)) return false;
       }
-      // Remote search can return genuine fuzzy matches whose current titles no longer contain
-      // the exact query. Only reuse that relevance for the query which actually produced it.
-      return query.isEmpty()
-          || normalize(query).equals(c.raw.optString("catalog_search_query"))
-          || titleMatches(c.title, query);
+      if (query.isEmpty()) return true;
+      if (titleKey.isEmpty()) return false;
+      if (titleKey.equals(normalize(c.title))) return true;
+      JSONArray aliases = c.raw.optJSONArray(c.key.kind == Kind.MOVIE ? "movie_aliases" : "series_aliases");
+      if (aliases != null)
+        for (int i = 0; i < aliases.length(); i++)
+          for (String alias : aliases.optString(i).split("[/／|、;,；，]+"))
+            if (titleKey.equals(normalize(alias))) return true;
+      return false;
     }
   }
 
@@ -281,18 +306,9 @@ final class CatalogModels {
     return String.join(" / ", regions);
   }
 
-  static boolean titleMatches(String title, String query) {
-    String normalized = normalize(title), needle = normalize(query);
-    if (needle.isEmpty() || normalized.contains(needle)) return true;
-    String[] words = query.trim().split("[\\s、,，]+");
-    if (words.length < 2) return false;
-    for (String word : words)
-      if (!normalize(word).isEmpty() && !normalized.contains(normalize(word))) return false;
-    return true;
-  }
-
   static String normalize(String text) {
-    return text.toLowerCase(Locale.ROOT).replaceAll("[\\s·・，,。.!！?？:：()（）]", "");
+    return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFKC)
+        .toLowerCase(Locale.ROOT).replaceAll("[\\p{P}\\p{Z}\\s]+", "");
   }
 
   static final class Cursor {

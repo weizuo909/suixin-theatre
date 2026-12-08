@@ -22,6 +22,7 @@ final class SourceCatalog {
     SourceCatalog(List<Source> sources){this.sources=new ArrayList<>(sources);}
     // Only reviewed sources. Wujin/Subo remain excluded after embedded ads were observed.
     SourceCatalog(WebCatalog web){sources=Arrays.asList(new Hongguo(web),new Hema(),new Cms("liangzi","长剧 · 量子","https://lzzyapi.com/api.php/provide/vod/",13,new int[]{13,14,15,16,21,22,23,24}),
+        new Cms("short_baofeng","暴风","https://apibfzy.com/api.php/provide/vod/",58,new int[]{58}),
         new MovieCms("movie_liangzi","电影 · 量子","https://lzzyapi.com/api.php/provide/vod/",new int[]{6,7,8,9,10,11,12,20,49}),
         new MovieCms("movie_feifan","电影 · 非凡","https://api.ffzyapi.com/api.php/provide/vod/",new int[]{6,7,8,9,10,11,12,20}),
         new MovieCms("movie_baofeng","电影 · 暴风","https://apibfzy.com/api.php/provide/vod/",new int[]{21,22,25,24,23,26,27,28,50}));}
@@ -39,7 +40,7 @@ final class SourceCatalog {
     }
     Source source(String id)throws IOException{for(Source s:sources)if(s.id().equals(id))return s;throw new IOException("此来源暂不支持，请重新搜索");}
     static String sourceId(JSONObject item){return item.optString("source_id","hongguo");}
-    static String sourceName(JSONObject item){String id=sourceId(item);return id.equals("hongguo")?"拾光":id.equals("hema")?"星河":id.equals("liangzi")?"长剧 · 量子":id.equals("movie_liangzi")?"电影 · 量子":id.equals("movie_feifan")?"电影 · 非凡":id.equals("movie_baofeng")?"电影 · 暴风":"其他来源";}
+    static String sourceName(JSONObject item){String id=sourceId(item);return id.equals("hongguo")?"拾光":id.equals("hema")?"星河":id.equals("short_baofeng")?"暴风":id.equals("liangzi")?"长剧 · 量子":id.equals("movie_liangzi")?"电影 · 量子":id.equals("movie_feifan")?"电影 · 非凡":id.equals("movie_baofeng")?"电影 · 暴风":"其他来源";}
     JSONObject detail(JSONObject brief)throws Exception {
         Source s=source(sourceId(brief));
         return s.detail(brief.optString("source_item_id",brief.optString("series_id")));
@@ -124,10 +125,14 @@ final class SourceCatalog {
         static long timestamp(String text){try{java.text.SimpleDateFormat format=new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss",Locale.CHINA);format.setTimeZone(TimeZone.getTimeZone("Asia/Shanghai"));format.setLenient(false);return format.parse(text).getTime();}catch(Exception e){return 0;}}
         Page fetchFiltered(int type,CatalogModels.Filter filter,int page)throws Exception{
             String query="pg="+page+(filter.query.isEmpty()?"&t="+type:"&wd="+encode(filter.query));
+            if(key.equals("short_baofeng")&&!filter.query.isEmpty())query+="&t="+category;
             if(supportsRemoteYear()&&!filter.year.isEmpty()&&!filter.year.equals("更早"))query+="&year="+encode(filter.year);
             if(supportsRemoteArea()&&!filter.area.isEmpty()&&!filter.area.equals("其他地区")&&!filter.area.equals("欧美")&&!filter.area.equals("日韩"))query+="&area="+encode(remoteArea(filter.area));
             JSONObject data=get("detail",query);List<JSONObject> items=new ArrayList<>();
-            for(JSONObject row:objects(data.getJSONArray("list")))if(allowed.contains(row.optInt("type_id"))&&(!filter.query.isEmpty()||row.optInt("type_id")==type)&&!row.optString("vod_name").trim().isEmpty())items.add(normalize(row));
+            for(JSONObject row:objects(data.getJSONArray("list")))if(allowed.contains(row.optInt("type_id"))&&(!filter.query.isEmpty()||row.optInt("type_id")==type)&&!row.optString("vod_name").trim().isEmpty()){
+                JSONObject item = normalize(row);
+                if (!key.equals("short_baofeng") || item.getJSONArray("vid_list").length() > 0) items.add(item);
+            }
             return new Page(items,page<data.optInt("pagecount",1),0);
         }
         public JSONObject detail(String id)throws Exception{

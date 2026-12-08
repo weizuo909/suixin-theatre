@@ -463,7 +463,7 @@ public class DataIntegrationTest {
   @Test
   public void offlineSearchSkipsCorruptCacheAndKeepsValidActualResults() throws Exception {
     repository(catalogueSource(true));
-    Filter filter = new Filter(Kind.SHORT, "", "", "", "真实");
+    Filter filter = new Filter(Kind.SHORT, "", "", "", "真实短剧");
     repo.storage
         .submit(
             () -> {

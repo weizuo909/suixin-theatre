@@ -45,25 +45,23 @@ public class SearchPagingTest {
   }
 
   @Test
-  public void sourceFuzzyResultsKeepQueryIdentityAndRemainTypedAndFiltered() throws Exception {
-    Filter search = new Filter(Kind.SHORT, "", "", "", "爱情");
-    Cursor cursor = new Cursor();
+  public void onlyExactTitlesAndAliasesSurviveOnlineAndCachedSearch() throws Exception {
+    Filter search = new Filter(Kind.SHORT, "", "", "", "《爱 情》");
     List<Content> items = new ArrayList<>();
-    CatalogRepository.append(
-        Arrays.asList(
-            item("1", "迟到四十年的婚礼", "hema"),
-            item("2", "电影爱情", "movie_liangzi").put("is_movie", true)),
-        search,
-        cursor,
-        items);
+    JSONObject oldHit = item("1", "迟到四十年的婚礼", "hema").put("catalog_search_query", "爱情");
+    CatalogRepository.append(Arrays.asList(oldHit, item("2", "错位爱情", "hema"),
+        item("3", "爱情", "hema"), item("4", "爱情", "movie_liangzi").put("is_movie", true)),
+        search, new Cursor(), items);
     assertEquals(1, items.size());
-    assertEquals("迟到四十年的婚礼", items.get(0).title);
-    assertTrue(search.accepts(new Content(items.get(0).raw)));
-    assertFalse(new Filter(Kind.SHORT, "", "", "", "犯罪").accepts(items.get(0)));
-    assertFalse(new Filter(Kind.SHORT, "犯罪", "", "", "爱情").accepts(items.get(0)));
-    assertTrue(titleMatches("长相思 第二季", "第二季 长相思"));
-    assertTrue(titleMatches("长相思 第二季", "长相"));
-    assertFalse(titleMatches("长相思 第二季", "爱情"));
+    assertEquals("3", items.get(0).key.id);
+    assertFalse(search.accepts(new Content(oldHit)));
+    assertFalse(new Filter(Kind.SHORT, "", "", "", "！").accepts(items.get(0)));
+    Content film = new Content(item("5", "雪山", "movie_baofeng").put("is_movie", true)
+        .put("movie_aliases", new JSONArray().put("Snow Peak / Winter Sky")));
+    assertTrue(new Filter(Kind.MOVIE, "", "", "", "ＳＮＯＷ PEAK").accepts(film));
+    assertFalse(new Filter(Kind.MOVIE, "", "", "", "Snow").accepts(film));
+    assertFalse(new Filter(Kind.SHORT, "", "", "", "长相思").accepts(
+        new Content(item("6", "长相思 第二季", "hema"))));
   }
 
   @Test
@@ -127,8 +125,8 @@ public class SearchPagingTest {
             assertEquals("爱情", query);
             return new SourceCatalog.Page(
                 page == 1
-                    ? Collections.singletonList(item("1", "错位爱情", "hema"))
-                    : Arrays.asList(item("1", "错位爱情", "hema"), item("2", "迟到四十年的婚礼", "hema")),
+                    ? Collections.singletonList(item("1", "爱情", "hema"))
+                    : Arrays.asList(item("1", "爱情", "hema"), item("2", "爱情", "hema")),
                 page < 2,
                 0);
           }

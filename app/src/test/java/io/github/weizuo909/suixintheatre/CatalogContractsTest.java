@@ -11,6 +11,25 @@ public class CatalogContractsTest {
     JSONObject record(String provider,String id,String title)throws Exception{
         return new JSONObject().put("source_id",provider).put("source_item_id",id).put("series_id",provider+":"+id).put("series_name",title);
     }
+    @Test public void shortDramaSourcesKeepPublicEpisodesAndOfficialCatalogueSeparate() throws Exception {
+        Filter all = new Filter(Kind.SHORT, "", "", "", "");
+        assertTrue(all.acceptsShortSource("hema"));
+        assertTrue(all.acceptsShortSource("short_baofeng"));
+        assertFalse(all.acceptsShortSource("movie_baofeng"));
+        assertFalse(all.accepts(new Content(record("hongguo", "7", "旧缓存"))));
+        Filter official = new Filter(Kind.SHORT, "", "", "", "", "", "拾光");
+        assertTrue(official.acceptsShortSource("hongguo"));
+        assertNotEquals(all.cacheKey(), official.cacheKey());
+        SourceCatalog sources = new SourceCatalog(new WebCatalog());
+        SourceCatalog.Cms adapter = (SourceCatalog.Cms) sources.source("short_baofeng");
+        assertEquals(java.util.Collections.singleton(58), adapter.allowed);
+        JSONObject item = adapter.normalize(new JSONObject().put("vod_id", "17").put("vod_name", "短剧")
+            .put("vod_play_url", "第1集$https://media.example.test/1.m3u8#第2集$https://media.example.test/2.m3u8"));
+        Content c = new Content(item);
+        assertEquals(Kind.SHORT, c.key.kind);
+        assertEquals("https://media.example.test/2.m3u8", c.episodes.get(1).routes.get(0).url);
+    }
+
     @Test public void identicalTitlesCannotMergeDifferentTypesOrProviders()throws Exception{
         Content movie=new Content(record("movie_liangzi","1","同名").put("is_movie",true));
         Content series=new Content(record("liangzi","1","同名"));
@@ -25,7 +44,7 @@ public class CatalogContractsTest {
     }
     @Test public void filtersUseRealMetadata()throws Exception{
         Content c=new Content(record("movie_baofeng","8","雪山").put("is_movie",true).put("series_area","内地").put("series_year","2025").put("series_genres",new JSONArray().put("悬疑")));
-        assertTrue(new Filter(Kind.MOVIE,"悬疑","国产","2025","雪").accepts(c));
+        assertTrue(new Filter(Kind.MOVIE,"悬疑","国产","2025","雪山").accepts(c));
         assertFalse(new Filter(Kind.MOVIE,"恐怖","全部","","").accepts(c));
         assertFalse(new Filter(Kind.MOVIE,"","美国","","").accepts(c));
         assertFalse(new Filter(Kind.MOVIE,"","","更早","").accepts(c));
@@ -81,7 +100,7 @@ public class CatalogContractsTest {
         assertNull(web.playerDimensions("123", "456"));
     }
 
-    @Test public void hongguoResolvesThePublicClipForAnOpaqueEpisodeId() throws Exception {
+    @Test public void hongguoKeepsPreviewOutOfEpisodePlayback() throws Exception {
         String series = "7710503618658454553";
         String episode = "v1_OrVn8y1MeMEceiaS9W_vEwgRLqA";
         String clip = "https://media.example.test/preview.mp4";
@@ -100,7 +119,7 @@ public class CatalogContractsTest {
         SourceCatalog sources = new SourceCatalog(web);
         JSONObject detail = record("hongguo", series, "初见玫瑰")
             .put("vid_list", new JSONArray().put(episode));
-        assertEquals(clip, sources.playUrl(detail, 0));
+        assertThrows(java.io.IOException.class, () -> sources.playUrl(detail, 0));
         assertEquals(360, web.playerDimensions(series, episode).getInt("width"));
         state.remove("public_preview_url");
         assertThrows(java.io.IOException.class, () -> sources.playUrl(detail, 0));
@@ -109,24 +128,14 @@ public class CatalogContractsTest {
         assertThrows(java.io.IOException.class, () -> sources.playUrl(detail, 0));
     }
 
-    @Test public void publicClipMustBelongToTheRequestedWebEpisode() throws Exception {
-        String clip = "https://media.example.test/trailer.mp4";
-        String episode = "/player/123/456";
-        JSONObject video = new JSONObject().put("@type", "VideoObject")
-            .put("url", WebCatalog.ORIGIN + episode).put("contentUrl", clip);
-        String html = "<script type=\"application/ld+json\">" + video + "</script>";
-        assertEquals(clip, WebCatalog.publicPreview(html, episode));
-        assertEquals("", WebCatalog.publicPreview(html, "/player/123/15"));
-
+    @Test public void hongguoPlaysOnlyPublicEpisodeMedia() throws Exception {
         JSONObject data = new JSONObject().put("series_id", "123").put("vid", "456")
-            .put("protectedPlayback", true)
             .put("video_player_info", new JSONObject().put("main_url", "https://media.example.test/full.mp4"));
         WebCatalog web = new WebCatalog() {
             @Override public JSONObject page(String path, String field) { return data; }
         };
+        assertEquals("https://media.example.test/full.mp4", web.play("123", "456").getString("main_url"));
+        data.put("protectedPlayback", true).put("public_preview_url", "https://media.example.test/preview.mp4");
         assertThrows(java.io.IOException.class, () -> web.play("123", "456"));
-        data.put("public_preview_url", WebCatalog.publicPreview(html, episode));
-        assertEquals(clip, web.play("123", "456").getString("main_url"));
-        assertTrue(web.play("123", "456").getBoolean("public_preview"));
     }
 }

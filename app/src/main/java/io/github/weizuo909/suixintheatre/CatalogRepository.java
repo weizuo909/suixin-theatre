@@ -119,8 +119,8 @@ final class CatalogRepository {
   List<Lane> lanes(Filter f) {
     List<Lane> result = new ArrayList<>();
     for (SourceCatalog.Source source : sources.sources) {
-      if (f.kind == Kind.SHORT && (source.id().equals("hongguo") || source.id().equals("hema")))
-        result.add(new Lane(source, 0));
+      if (f.kind == Kind.SHORT && f.acceptsShortSource(source.id()))
+        result.add(new Lane(source, source instanceof SourceCatalog.Cms ? ((SourceCatalog.Cms) source).category : 0));
       else if (f.kind == Kind.SERIES && source.id().equals("liangzi")) {
         if (!f.query.isEmpty()) result.add(new Lane(source, -1));
         else
@@ -371,9 +371,7 @@ final class CatalogRepository {
   static void append(List<JSONObject> source, Filter f, Cursor cursor, List<Content> into)
       throws Exception {
     for (JSONObject j : source) {
-      JSONObject row = new JSONObject(j.toString());
-      if (!f.query.isEmpty()) row.put("catalog_search_query", CatalogModels.normalize(f.query));
-      Content c = new Content(row);
+      Content c = new Content(j);
       if (f.accepts(c) && cursor.seen.add(c.key.stable())) into.add(c);
     }
   }

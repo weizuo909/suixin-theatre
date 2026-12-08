@@ -6,7 +6,6 @@ import time
 from xml.etree import ElementTree
 
 SCREEN = "/sdcard/suixin-release-check.xml"
-TITLE = "初见玫瑰"
 PLAYBACK_CLOCK = re.compile(r"(\d+:\d+(?::\d+)?) / (\d+:\d+(?::\d+)?)")
 
 
@@ -44,11 +43,14 @@ def tap(description, matches, seconds=45):
     adb("shell", "input", "tap", str((left + right) // 2), str((top + bottom) // 2))
 
 
-def playing(text, _label):
+def clock_past(text, seconds):
     match = PLAYBACK_CLOCK.match(text)
-    return match is not None and all(
-        any(int(part) > 0 for part in clock.split(":")) for clock in match.groups()
-    )
+    if not match:
+        return False
+    position = 0
+    for part in match.group(1).split(":"):
+        position = position * 60 + int(part)
+    return position > seconds
 
 
 def main():
@@ -64,8 +66,8 @@ def main():
     print("Hema catalogue loaded over HTTPS", flush=True)
 
     tap("当前星河来源", lambda text, label: text.startswith("星河") and "▾" in text)
-    tap("拾光选项", lambda text, label: text == "拾光")
-    tap(TITLE, lambda text, label: label.startswith(TITLE + "，"))
+    tap("暴风选项", lambda text, label: text == "暴风")
+    tap("暴风短剧", lambda text, label: "，当前可播 " in label)
     start = lambda text, label: text == "从头播放"
     try:
         tap("从头播放", start, seconds=6)
@@ -74,8 +76,19 @@ def main():
         x = str(width // 2)
         adb("shell", "input", "swipe", x, str(height * 3 // 4), x, str(height // 3), "400")
         tap("从头播放", start)
-    wait_for(f"{TITLE} public playback clock to advance", playing, seconds=60)
-    print(f"{TITLE}: public video loaded and playback position advanced", flush=True)
+    wait_for("episode playback clock", lambda text, _: clock_past(text, 0), seconds=60)
+    time.sleep(11)
+    # Reveal fullscreen controls without completing a tap (which would pause playback).
+    for attempt in range(4):
+        adb("shell", "input", "motionevent", "DOWN", "100", "100")
+        adb("shell", "input", "motionevent", "CANCEL", "100", "100")
+        try:
+            wait_for("episode playback past 10 seconds", lambda text, _: clock_past(text, 10), seconds=5)
+            break
+        except RuntimeError:
+            if attempt == 3:
+                raise
+    print("Baofeng short drama played beyond the preview boundary", flush=True)
 
 
 if __name__ == "__main__":

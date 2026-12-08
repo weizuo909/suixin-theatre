@@ -481,11 +481,11 @@ public final class HubFragment extends Fragment {
     filterRows.setPadding(ui.dp(ui.tv ? 28 : 12), ui.dp(2), ui.dp(ui.tv ? 28 : 12), ui.dp(8));
     filterRows.addView(line, new LinearLayout.LayoutParams(-1, -2));
     if (ui.tv && kind == Kind.SHORT) {
-      dropdown(line, "来源", new String[] {"全部", "拾光", "星河"}, 3);
+      dropdown(line, "来源", new String[] {"全部", "星河", "暴风", "拾光"}, 3);
       dropdown(line, "题材", genres, 0);
       dropdown(line, "方向", new String[] {"全部方向", "竖屏", "横屏"}, 4);
     } else if (kind == Kind.SHORT) {
-      dropdown(line, "来源", new String[] {"全部", "拾光", "星河"}, 3);
+      dropdown(line, "来源", new String[] {"全部", "星河", "暴风", "拾光"}, 3);
       dropdown(line, "题材", genres, 0);
       dropdown(line, "方向", new String[] {"全部方向", "竖屏", "横屏"}, 4);
     } else {
@@ -594,7 +594,7 @@ public final class HubFragment extends Fragment {
       content.addView(detailScroll, new LinearLayout.LayoutParams(ui.dp(sideWidth), -1));
     }
     currentListing =
-        model.listing(new CatalogModels.Filter(kind, filters[0], filters[1], filters[2], ""));
+        model.listing(new CatalogModels.Filter(kind, filters[0], filters[1], filters[2], "", "", filters[3]));
     observed.add(currentListing);
     ScrollPagination automatic = new ScrollPagination(grid, model, currentListing);
     pagination.add(automatic);
@@ -603,8 +603,6 @@ public final class HubFragment extends Fragment {
         l -> {
           List<Content> shown = new ArrayList<>(), eligible = new ArrayList<>();
           for (Content c : l.items) {
-            if (filters[3].equals("拾光") && !c.key.source.equals("hongguo")
-                || filters[3].equals("星河") && !c.key.source.equals("hema")) continue;
             eligible.add(c);
             if (!host.acceptOrientation(c, filters[4])) continue;
             shown.add(c);
@@ -1018,7 +1016,7 @@ public final class HubFragment extends Fragment {
     input.setTextColor(ui.TEXT);
     input.setHintTextColor(ui.MUTED);
     input.setTextSize(ui.sp(15));
-    input.setHint("搜索作品名称");
+    input.setHint("输入完整片名或别名");
     input.setText(model.search);
     input.setBackground(ui.background(ui.PANEL, 22, ui.BORDER));
     input.setPadding(ui.dp(15), ui.dp(8), ui.dp(15), ui.dp(8));

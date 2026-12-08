@@ -43,11 +43,11 @@ public class RepositoryStateTest {
     }
     @Test public void duplicatesAndFailedSourcesHaveIndependentCursors()throws Exception{
         repository(source("hema",page->new SourceCatalog.Page(Collections.singletonList(item("hema","same","")),page<2,0)),
-            source("hongguo",page->{throw new java.io.IOException("offline");}));
+            source("short_baofeng",page->{throw new java.io.IOException("offline");}));
         Filter filter=new Filter(Kind.SHORT,"","","","");
-        Page first=load(filter,null);assertEquals(1,first.items.size());assertTrue(first.errors.containsKey("hongguo"));
+        Page first=load(filter,null);assertEquals(1,first.items.size());assertTrue(first.errors.containsKey("short_baofeng"));
         Page second=load(filter,first.cursor);assertTrue(second.items.isEmpty());assertEquals(Integer.valueOf(3),second.cursor.pages.get("hema:0"));
-        assertNull(second.cursor.pages.get("hongguo:0"));assertTrue(second.more);
+        assertNull(second.cursor.pages.get("short_baofeng:0"));assertTrue(second.more);
     }
     @Test public void cancelledLateResultCannotReachPage()throws Exception{
         repository();AtomicInteger delivered=new AtomicInteger();CountDownLatch entered=new CountDownLatch(1),release=new CountDownLatch(1);

@@ -4,8 +4,6 @@ import org.json.*;
 import java.net.*;
 import java.io.*;
 import java.util.*;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** Native client for the same public JSON payload rendered by hongguoduanju.com. */
 public class WebCatalog {
@@ -36,38 +34,9 @@ public class WebCatalog {
         }
         throw new IOException("未找到节目数据，请重试");
     }
-    private static final Pattern JSON_LD = Pattern.compile(
-            "<script\\b[^>]*\\btype\\s*=\\s*[\"']application/ld\\+json[\"'][^>]*>(.*?)</script>",
-            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
-
     public JSONObject page(String path,String field) throws Exception {
         String html = new String(download(ORIGIN + path, 8 * 1024 * 1024), "UTF-8");
-        JSONObject result = parsePage(html, field);
-        if ("vid".equals(field)) {
-            String clip = publicPreview(html, path);
-            if (!clip.isEmpty()) result.put("public_preview_url", clip);
-        }
-        return result;
-    }
-
-    static String publicPreview(String html, String playerPath) {
-        Matcher scripts = JSON_LD.matcher(html);
-        while (scripts.find()) {
-            try {
-                JSONObject video = new JSONObject(scripts.group(1));
-                if (!"VideoObject".equals(video.optString("@type"))) continue;
-                URI pageUrl = new URI(video.optString("url"));
-                String host = pageUrl.getHost();
-                if (!"https".equals(pageUrl.getScheme())
-                        || !("hongguoduanju.com".equals(host) || "www.hongguoduanju.com".equals(host))
-                        || !playerPath.equals(pageUrl.getPath())) continue;
-                String clip = video.optString("contentUrl");
-                if (SourceCatalog.media(clip)) return clip;
-            } catch (JSONException | URISyntaxException invalid) {
-                // An unrelated or invalid structured-data script is not a media source.
-            }
-        }
-        return "";
+        return parsePage(html, field);
     }
     public JSONObject category(String type,String tag,int page) throws Exception {
         if(!Arrays.asList("real-drama","comic-drama","ai-drama").contains(type))throw new IOException("不支持的分类");
@@ -79,7 +48,7 @@ public class WebCatalog {
     }
     public JSONObject search(String keyword)throws Exception{
         String query=keyword==null?"":keyword.trim();
-        if(query.isEmpty()||query.length()>100)throw new IOException("请输入 1 到 100 个字的剧名或演员名");
+        if(query.isEmpty()||query.length()>100)throw new IOException("请输入 1 到 100 个字的作品全名");
         String path = "/api/search/result?query=" + SourceCatalog.encode(query);
         return new JSONObject(new String(download(ORIGIN + path, 8 * 1024 * 1024), "UTF-8"));
     }
@@ -111,12 +80,9 @@ public class WebCatalog {
     public JSONObject play(String series,String video) throws Exception {
         JSONObject data = playerData(series, video);
         JSONObject info = data.optJSONObject("video_player_info");
-        if (!data.optBoolean("protectedPlayback") && info != null
+        if (!data.optBoolean("protectedPlayback") && info != null && !info.optBoolean("public_preview")
                 && SourceCatalog.media(info.optString("main_url"))) return info;
-        String clip = data.optString("public_preview_url");
-        if (SourceCatalog.media(clip))
-            return new JSONObject().put("main_url", clip).put("public_preview", true);
-        throw new IOException("官网暂未提供该集的公开播放地址");
+        throw new IOException("拾光未提供本集公开正片，可前往官网观看");
     }
     public static int accessible(JSONObject series) {
         JSONArray ids=series.optJSONArray("vid_list");
